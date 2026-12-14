@@ -318,11 +318,12 @@
 
       <div id="m-input" class="panel hl hidden">
         <h2 id="in-title">라운드 종료! 지금 나는?</h2>
-        <div class="choices">
+        <div class="choices" id="in-choices">
           <button data-v="인간">🧑 인간</button>
           <button data-v="좀비">🧟 좀비</button>
         </div>
         <div class="done" id="in-done"></div>
+        <p id="in-locked" class="center hidden" style="font-weight:700;margin:6px 0 0">최초 좀비는 입력하지 않아도 돼요<br><span class="small muted">자동으로 좀비로 집계돼요</span></p>
       </div>
 
       <div id="m-group" class="panel hero-group hidden">
@@ -611,6 +612,9 @@ var ZG = (function () {
       $('#m-input').classList.toggle('hidden', !me.canInput);
       if (me.canInput) {
         $('#in-title').textContent = st.round + '라운드 종료! 지금 나는?';
+        $('#in-choices').classList.toggle('hidden', !!me.inputLocked);
+        $('#in-done').classList.toggle('hidden', !!me.inputLocked);
+        $('#in-locked').classList.toggle('hidden', !me.inputLocked);
         renderInputChoice(me.myInput);
       }
 

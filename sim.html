@@ -229,7 +229,7 @@
     <div id="v-sim" class="hidden">
       <div class="panel">
         <div class="bar">
-          <div><label>가상 참가자 수</label><input id="cnt" type="number" min="1" max="40" value="35"></div>
+          <div><label>가상 참가자 수</label><input id="cnt" type="number" min="1" max="80" value="35"></div>
           <div><label>입력 응답 최소(초)</label><input id="dmin" type="number" min="0" value="2"></div>
           <div><label>입력 응답 최대(초)</label><input id="dmax" type="number" min="1" value="25"></div>
           <div><label>무응답 비율(%)</label><input id="silent" type="number" min="0" max="100" value="8"></div>
@@ -239,7 +239,7 @@
           <a class="btn btn-ghost" href="screen.html" target="_blank">발표 화면 열기</a>
         </div>
         <p class="small muted" style="margin-top:10px">
-          ① 관리자 화면에서 <b>전체 초기화</b> 후 사전명단을 리허설용 40명으로 채워 두세요 · ② [시작] → 가상 참가자가 0~20초에 걸쳐 출석해요 ·
+          ① 관리자 화면에서 <b>전체 초기화</b> 후 사전명단을 리허설용 40명으로 채워 두세요 (41명 이상은 현장 등록으로 들어와요, 최대 80명) · ② [시작] → 가상 참가자가 0~20초에 걸쳐 출석해요 ·
           ③ 관리자 화면에서 마감 → 조 편성 → 카드 → 라운드를 진행하면 자동으로 반응해요 · 내 휴대폰은 남는 이름이나 "명단에 없어요"로 함께 들어오면 돼요.
         </p>
         <div class="stats">
@@ -447,7 +447,7 @@ var ZG = (function () {
       call('findCandidates', self.name)
         .then(function (list) {
           if (!list.length) {
-            // 사전명단에 없으면 현장 등록 (관리자 승인 필요)
+            // 사전명단에 없으면 현장 등록 (자동 승인)
             return call('checkInWalkIn', self.name, String(7000 + Math.floor(Math.random() * 2999)));
           }
           return call('checkInFromList', list[0].key);
@@ -495,7 +495,7 @@ var ZG = (function () {
           me.reveal ? '정체 공개!' : me.canInput ? me.state.round + 'R 입력 시간' :
           me.cardReady ? (me.state.state === '라운드진행' ? me.state.round + 'R 진행 중' : '카드 받음') :
           me.group ? '조 확인' : '조 발표 대기';
-        self.input = me.canInput ? me.myInput : null;
+        self.input = me.canInput ? (me.inputLocked ? '자동 좀비' : me.myInput) : null;
         self.flash();
         self.draw();
         if (me.cardReady && self.card && self.card.rev !== me.cardRev) self.card = null; // 정체가 바뀜 → 카드 다시 받기
@@ -506,7 +506,7 @@ var ZG = (function () {
             setTimeout(function () { call('markCardSeen', self.pid).catch(function () {}); }, 2000 + Math.random() * 15000);
           }).catch(function () {});
         }
-        if (me.canInput && !me.myInput && !self.silent && self.pendingInput !== me.state.round) self.planInput(me.state.round);
+        if (me.canInput && !me.inputLocked && !me.myInput && !self.silent && self.pendingInput !== me.state.round) self.planInput(me.state.round);
       });
     };
     Bot.prototype.planInput = function (round) {
@@ -541,7 +541,7 @@ var ZG = (function () {
       $('#s-fail').textContent = st.fail;
       $('#s-on').textContent = S.bots.filter(function (b) { return b.pid; }).length;
       $('#s-state').textContent = S.st ? S.st.state + (S.st.state === '라운드진행' ? ' ' + S.st.round + 'R' : '') : '-';
-      var inGame = S.bots.filter(function (b) { return b.info && b.info.canInput; });
+      var inGame = S.bots.filter(function (b) { return b.info && b.info.canInput && !b.info.inputLocked; });
       $('#s-input').textContent = inGame.length ? inGame.filter(function (b) { return b.input; }).length + '/' + inGame.length : '-';
     }
     setInterval(tickStats, 1000);
@@ -558,7 +558,7 @@ var ZG = (function () {
     $('#pw').addEventListener('keydown', function (e) { if (e.key === 'Enter') $('#login').click(); });
 
     $('#start').onclick = function () {
-      var n = Math.max(1, Math.min(40, Number($('#cnt').value) || 35));
+      var n = Math.max(1, Math.min(80, Number($('#cnt').value) || 35));
       if (!confirm('가상 참가자 ' + n + '명을 실제 서버에 출석시킬까요?\n(테스트가 끝나면 관리자 화면에서 전체 초기화하세요)')) return;
       S.running = true;
       S.bots = [];
@@ -567,6 +567,9 @@ var ZG = (function () {
       // 최초 좀비가 포함되도록 앞 7명(좀비 5 + 예비 2)은 우선, 나머지는 섞음
       var head = pool.slice(0, 7), tail = pool.slice(7).sort(function () { return Math.random() - 0.5; });
       pool = head.concat(tail);
+      // 40명을 넘으면 41번째부터는 명단에 없는 사람(현장 등록)으로 들어옴
+      var tag = String(Date.now()).slice(-3);
+      for (var k = 1; pool.length < n + 20; k++) pool.push('현장' + tag + '-' + k);
       S.spare = pool.slice(n);
       pool.slice(0, n).forEach(function (name) { var b = new Bot(name); S.bots.push(b); b.start(); });
       $('#start').disabled = true;
