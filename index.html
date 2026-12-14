@@ -270,7 +270,7 @@
         <h2>내 기록 다시 찾기</h2>
         <label for="fm-name">이름</label>
         <input id="fm-name" type="text">
-        <label for="fm-phone">전화번호 뒷자리</label>
+        <label for="fm-phone">전화번호 뒷자리 <span class="muted">(명단에 전화번호가 없었다면 비워 두세요)</span></label>
         <input id="fm-phone" type="tel" inputmode="numeric" maxlength="4">
         <div class="spacer"></div>
         <button class="btn-block btn-ghost" id="fm-submit">찾기</button>
@@ -520,7 +520,7 @@ var ZG = (function () {
     $('#ci-findme-toggle').onclick = function () { $('#ci-findme').classList.toggle('hidden'); };
     $('#fm-submit').onclick = function () {
       var name = $('#fm-name').value.trim(), phone = $('#fm-phone').value.trim();
-      if (!name || !/^\d{4}$/.test(phone)) { ZG.toast('이름과 전화번호 뒷자리 4자리를 입력해 주세요.'); return; }
+      if (!name || (phone && !/^\d{4}$/.test(phone))) { ZG.toast('이름을 입력하고, 전화번호 뒷자리는 4자리로 입력해 주세요.'); return; }
       ZG.busy($('#fm-submit'), function () { return ZG.call('findMe', name, phone).then(onRegistered); });
     };
 

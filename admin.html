@@ -257,6 +257,7 @@
         <!-- 출석 현황 -->
         <div class="panel" id="p-attend">
           <h2>출석 현황</h2>
+          <div id="roster-warn"></div>
           <div class="stat" id="attend-stat"></div>
           <h3 style="margin-top:10px">최초 좀비 출석 <span class="badge">관리자 전용</span></h3>
           <div id="iz-list"></div>
@@ -549,6 +550,7 @@ var ZG = (function () {
               (z.group ? ' · ' + z.group + '조' : '') + '</span>';
           }).join('')
         : '<span class="muted small">사전명단에 최초좀비(Y)가 없어요.</span>';
+      $('#roster-warn').innerHTML = (D.rosterWarnings || []).map(function (w) { return '<div class="warn">⚠️ ' + esc(w) + '</div>'; }).join('');
       $('#na-summary').textContent = '미출석 명단 (' + D.notAttended.length + '명)';
       $('#na-list').innerHTML = D.notAttended.map(function (x) { return '<span class="chip">' + esc(x.name) + ' <span class="muted">' + esc(x.phone) + '</span></span>'; }).join('') || '<p class="muted">모두 출석했어요.</p>';
 
