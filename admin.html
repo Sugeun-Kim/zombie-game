@@ -1,0 +1,854 @@
+<!DOCTYPE html>
+<!-- 자동 생성 파일 (tools/build-web.js). 원본은 src/admin.html -->
+<html lang="ko">
+<head>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>🎄 좀비게임 관리자</title>
+  <meta name="robots" content="noindex">
+  <script>
+/* google.script.run → fetch POST (구글 쿠키 미전송) — tools/build-web.js 가 넣음 */
+(function () {
+  var API_URL = "https://script.google.com/macros/s/AKfycbzVWC-zLsg-zncdKp9icLWsQtHYb3BYBozkoFzPWUDuCi8_638fIhCNd56uXzJCHRya/exec";
+  function make(ok, fail) {
+    return new Proxy({}, {
+      get: function (_, name) {
+        if (name === 'withSuccessHandler') return function (h) { return make(h, fail); };
+        if (name === 'withFailureHandler') return function (h) { return make(ok, h); };
+        return function () {
+          var args = Array.prototype.slice.call(arguments);
+          fetch(API_URL, {
+            method: 'POST',
+            body: JSON.stringify({ fn: String(name), args: args }), // text/plain → CORS 사전 요청 없음
+            redirect: 'follow',
+            credentials: 'omit',
+            cache: 'no-store'
+          })
+            .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+            .then(function (j) {
+              if (j && j.__error) throw new Error(j.__error);
+              if (ok) ok(j);
+            })
+            .catch(function (e) { if (fail) fail(e); });
+        };
+      }
+    });
+  }
+  window.google = { script: { run: make(null, null) } };
+})();
+</script>
+  
+  <meta charset="utf-8">
+  <style>
+  :root {
+    --bg: #0c1611;
+    --bg2: #132219;
+    --panel: #18291f;
+    --line: #2a4233;
+    --text: #eef4ef;
+    --muted: #93a99a;
+    --red: #e0443e;
+    --red-d: #b3302b;
+    --green: #3fa66b;
+    --green-d: #2c7c4f;
+    --gold: #f1c45a;
+    --zombie: #8fd14f;
+    --radius: 16px;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Pretendard', 'Noto Sans KR', 'Malgun Gothic', sans-serif;
+    background: radial-gradient(1200px 600px at 50% -200px, #1f3a2a 0%, var(--bg) 60%) fixed, var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+    min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 480px; margin: 0 auto; padding: 20px 16px 80px; }
+  .wrap.wide { max-width: 1080px; }
+  h1, h2, h3 { margin: 0 0 8px; line-height: 1.25; }
+  h1 { font-size: 24px; }
+  h2 { font-size: 18px; }
+  h3 { font-size: 15px; color: var(--muted); font-weight: 600; }
+  p { margin: 6px 0; }
+  .muted { color: var(--muted); }
+  .small { font-size: 13px; }
+  .center { text-align: center; }
+  .hidden { display: none !important; }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .grow { flex: 1; }
+  .spacer { height: 12px; }
+
+  .brand { display: flex; align-items: center; gap: 10px; margin-bottom: 18px; }
+  .brand .logo { font-size: 28px; }
+  .brand .title { font-weight: 800; letter-spacing: -0.3px; }
+  .brand .sub { font-size: 12px; color: var(--muted); }
+
+  .panel {
+    background: linear-gradient(180deg, var(--panel), var(--bg2));
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 18px;
+    margin-bottom: 14px;
+  }
+  .panel.hl { border-color: var(--gold); box-shadow: 0 0 0 1px rgba(241, 196, 90, 0.25); }
+
+  input[type=text], input[type=tel], input[type=password], input[type=number], textarea, select {
+    width: 100%;
+    font-size: 17px;
+    padding: 13px 14px;
+    border-radius: 12px;
+    border: 1px solid var(--line);
+    background: #0b140f;
+    color: var(--text);
+    outline: none;
+  }
+  input:focus, textarea:focus { border-color: var(--gold); }
+  label { display: block; font-size: 13px; color: var(--muted); margin: 10px 0 6px; }
+
+  button, .btn {
+    appearance: none;
+    border: 0;
+    border-radius: 12px;
+    padding: 13px 16px;
+    font-size: 16px;
+    font-weight: 700;
+    color: #fff;
+    background: var(--green);
+    cursor: pointer;
+    transition: transform 0.06s ease, filter 0.15s;
+    font-family: inherit;
+  }
+  button:active { transform: scale(0.98); }
+  button:disabled { opacity: 0.45; cursor: not-allowed; }
+  button.busy { position: relative; color: transparent !important; }
+  button.busy::after {
+    content: ''; position: absolute; inset: 0; margin: auto; width: 18px; height: 18px;
+    border: 2px solid rgba(255, 255, 255, 0.4); border-top-color: #fff; border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .btn-block { width: 100%; display: block; }
+  .btn-red { background: var(--red); }
+  .btn-gold { background: var(--gold); color: #2b2205; }
+  .btn-ghost { background: transparent; border: 1px solid var(--line); color: var(--text); }
+  .btn-sm { padding: 7px 11px; font-size: 13px; border-radius: 9px; }
+  .link { background: none; border: 0; color: var(--gold); padding: 6px 0; font-size: 14px; font-weight: 600; text-decoration: underline; }
+
+  .list { list-style: none; margin: 8px 0 0; padding: 0; }
+  .list li { padding: 10px 0; border-top: 1px solid var(--line); display: flex; align-items: center; gap: 8px; }
+  .list li:first-child { border-top: 0; }
+  .choice {
+    width: 100%; text-align: left; background: #0b140f; border: 1px solid var(--line);
+    margin-top: 8px; font-weight: 600;
+  }
+  .choice:hover { border-color: var(--gold); }
+
+  .badge { display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 99px; background: var(--line); color: var(--text); }
+  .badge.red { background: var(--red); }
+  .badge.gold { background: var(--gold); color: #2b2205; }
+  .badge.green { background: var(--green); }
+
+  .big { font-size: 56px; font-weight: 900; line-height: 1; letter-spacing: -2px; }
+  .huge { font-size: 88px; font-weight: 900; line-height: 1; letter-spacing: -3px; }
+  .chip { display: inline-block; padding: 6px 12px; border-radius: 99px; background: #0b140f; border: 1px solid var(--line); margin: 4px 4px 0 0; font-size: 15px; }
+
+  .toast {
+    position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 30px); opacity: 0;
+    background: #111; color: #fff; padding: 12px 18px; border-radius: 12px; font-size: 14px;
+    transition: all 0.25s; pointer-events: none; z-index: 100; max-width: 90vw; text-align: center;
+    border: 1px solid var(--line);
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+  .toast.err { background: var(--red-d); }
+
+  .net { position: fixed; top: 0; left: 0; right: 0; background: var(--red-d); color: #fff; font-size: 13px; text-align: center; padding: 6px; z-index: 99; }
+
+  .spinner { width: 36px; height: 36px; margin: 30px auto; border: 3px solid var(--line); border-top-color: var(--gold); border-radius: 50%; animation: spin 0.9s linear infinite; }
+
+  /* 눈 내리는 배경 (가벼운 CSS) */
+  .snow { position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; }
+  .snow i { position: absolute; top: -10px; color: rgba(255, 255, 255, 0.5); animation: fall linear infinite; font-style: normal; }
+  @keyframes fall { to { transform: translateY(110vh) rotate(180deg); } }
+  .wrap { position: relative; z-index: 1; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; font-size: 12px; }
+</style>
+
+  <style>
+    .steps { display: flex; gap: 4px; flex-wrap: wrap; margin: 10px 0 4px; }
+    .steps span { font-size: 12px; padding: 5px 10px; border-radius: 99px; background: #0b140f; border: 1px solid var(--line); color: var(--muted); }
+    .steps span.on { background: var(--gold); color: #2b2205; border-color: var(--gold); font-weight: 800; }
+    .steps span.done { color: var(--text); }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 14px; align-items: start; }
+    .grid .panel { margin: 0; }
+    .stat { display: flex; gap: 18px; flex-wrap: wrap; margin: 6px 0; }
+    .stat div { min-width: 70px; }
+    .stat b { display: block; font-size: 28px; line-height: 1.1; }
+    .stat small { color: var(--muted); font-size: 12px; }
+    .gtable { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; margin-top: 10px; }
+    .gtable .g { background: #0b140f; border: 1px solid var(--line); border-radius: 12px; padding: 10px; font-size: 14px; }
+    .gtable .g h4 { margin: 0 0 6px; color: var(--gold); }
+    .gtable .g div { padding: 1px 0; }
+    .z { color: var(--zombie); font-weight: 700; }
+    .warn { background: rgba(224, 68, 62, 0.15); border: 1px solid var(--red); border-radius: 10px; padding: 8px 10px; margin: 6px 0; font-size: 14px; }
+    .ok { background: rgba(63, 166, 107, 0.15); border: 1px solid var(--green); border-radius: 10px; padding: 8px 10px; margin: 6px 0; font-size: 14px; }
+    .form2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 10px; }
+    .form2 input { font-size: 15px; padding: 10px; }
+    .result-big { text-align: center; padding: 10px 0; }
+    .result-big .huge { color: var(--zombie); }
+    .bars { display: flex; gap: 10px; align-items: flex-end; height: 140px; margin-top: 10px; position: relative; }
+    .bars .bar { flex: 1; background: var(--zombie); border-radius: 8px 8px 0 0; position: relative; min-height: 4px; }
+    .bars .bar span { position: absolute; top: -22px; left: 0; right: 0; text-align: center; font-weight: 800; }
+    .bars .bar em { position: absolute; bottom: -22px; left: 0; right: 0; text-align: center; font-style: normal; color: var(--muted); font-size: 12px; }
+    .bars .target { position: absolute; left: 0; right: 0; border-top: 2px dashed var(--red); }
+    .bars .target b { position: absolute; right: 0; top: -20px; font-size: 12px; color: var(--red); }
+    details summary { cursor: pointer; color: var(--muted); font-size: 14px; margin-top: 6px; }
+    .ptable td, .ptable th { font-size: 13px; padding: 6px 4px; }
+    .wrap.wide { padding-top: 16px; }
+    .topbar { position: sticky; top: 0; z-index: 5; background: rgba(12, 22, 17, 0.92); backdrop-filter: blur(6px); padding: 10px 0; margin-bottom: 8px; border-bottom: 1px solid var(--line); }
+  </style>
+</head>
+<body>
+  <div class="wrap wide">
+    <!-- 로그인 -->
+    <div id="v-login" class="hidden" style="max-width:380px;margin:60px auto">
+      <div class="brand"><div class="logo">🧟</div><div><div class="title">좀비게임 관리자</div><div class="sub">운영진 전용</div></div></div>
+      <div class="panel">
+        <label for="pw">관리자 비밀번호</label>
+        <input id="pw" type="password" autocomplete="current-password">
+        <div class="spacer"></div>
+        <button class="btn-block" id="login">로그인</button>
+      </div>
+    </div>
+
+    <!-- 대시보드 -->
+    <div id="v-dash" class="hidden">
+      <div class="topbar">
+        <div class="row">
+          <div class="grow">
+            <b style="font-size:18px">🎄 좀비게임 관리자</b>
+            <span class="muted small" id="headcount"></span>
+          </div>
+          <a class="btn btn-ghost btn-sm" href="https://sugeun-kim.github.io/zombie-game/" target="_blank">참가자 화면</a>
+          <a class="btn btn-ghost btn-sm" href="https://sugeun-kim.github.io/zombie-game/screen.html" target="_blank">발표 화면</a>
+          <button class="btn-ghost btn-sm" id="refresh">새로고침</button>
+          <button class="btn-ghost btn-sm" id="logout">로그아웃</button>
+        </div>
+        <div class="steps" id="steps"></div>
+      </div>
+
+      <div class="grid">
+        <!-- 승인 대기 -->
+        <div class="panel" id="p-pending">
+          <h2>승인 대기 <span class="badge red" id="pending-badge">0</span></h2>
+          <div id="pending-list" class="small muted">대기 중인 사람이 없어요.</div>
+          <div class="spacer"></div>
+          <h3 id="add-title">현장 등록 추가 (휴대폰 없는 사람)</h3>
+          <div class="row">
+            <input id="add-name" type="text" placeholder="이름" style="flex:2;width:auto">
+            <input id="add-phone" type="tel" placeholder="전화 뒷자리" maxlength="4" style="flex:1;width:auto">
+            <button id="add-btn" class="btn-sm">추가</button>
+          </div>
+        </div>
+
+        <!-- 출석 현황 -->
+        <div class="panel" id="p-attend">
+          <h2>출석 현황</h2>
+          <div class="stat" id="attend-stat"></div>
+          <h3 style="margin-top:10px">최초 좀비 출석 <span class="badge">관리자 전용</span></h3>
+          <div id="iz-list"></div>
+          <details><summary id="na-summary">미출석 명단</summary><div id="na-list" class="small"></div></details>
+        </div>
+
+        <!-- 출석 마감 -->
+        <div class="panel" id="p-close">
+          <h2>① 출석 마감</h2>
+          <p class="small muted">마감하면 인원과 기준값이 확정돼요. 이후 들어오는 사람은 지각 처리됩니다.</p>
+          <button id="close-preview" class="btn-gold">출석 마감</button>
+          <div id="close-box" class="hidden"></div>
+        </div>
+
+        <!-- 조 편성 -->
+        <div class="panel" id="p-groups">
+          <h2>② 조 편성</h2>
+          <div class="row">
+            <button id="shuffle">조 편성</button>
+            <button id="confirm-groups" class="btn-gold">확정</button>
+          </div>
+          <div id="groups-box"></div>
+        </div>
+
+        <!-- 카드 배정 -->
+        <div class="panel" id="p-cards">
+          <h2>③ 카드 배정</h2>
+          <button id="assign">카드 배정</button>
+          <div id="cards-box"></div>
+        </div>
+
+        <!-- 라운드 운영 -->
+        <div class="panel" id="p-round">
+          <h2>④ 라운드 운영 <span class="badge gold" id="round-badge"></span></h2>
+          <div class="row">
+            <button id="start-round">라운드 시작</button>
+            <button id="open-input" class="btn-gold">상태 입력 열기</button>
+            <button id="close-input" class="btn-red">상태 입력 닫기</button>
+          </div>
+          <div id="round-box"></div>
+          <div id="history-box"></div>
+        </div>
+
+        <!-- 정체 공개 -->
+        <div class="panel" id="p-reveal">
+          <h2>⑤ 정체 공개</h2>
+          <button id="reveal" class="btn-red">정체 공개</button>
+          <div id="reveal-box"></div>
+        </div>
+
+        <!-- 운영 팁 -->
+        <div class="panel">
+          <h2>운영 팁</h2>
+          <ul class="small" id="tips" style="padding-left:18px;margin:6px 0"></ul>
+          <p class="small muted">⚠️ 이 화면에는 최초 좀비가 표시돼요. 참가자에게 보이지 않게 주의하세요.</p>
+        </div>
+
+        <!-- 카드 이미지 -->
+        <div class="panel">
+          <h2>카드 이미지</h2>
+          <p class="small muted">구글 드라이브 파일 ID 또는 공유 링크를 붙여 넣으세요. 비우면 이모지 카드가 나와요. (세로 3:4, 1MB 이하 권장)</p>
+          <label>뒷면</label><input id="img-back" type="text">
+          <label>인간</label><input id="img-human" type="text">
+          <label>좀비</label><input id="img-zombie" type="text">
+          <div class="spacer"></div>
+          <button id="img-save" class="btn-ghost">저장</button>
+          <div id="img-result" class="small"></div>
+        </div>
+
+        <!-- 초기화 -->
+        <div class="panel">
+          <h2>전체 초기화</h2>
+          <p class="small muted">참가자·라운드기록을 비우고 설정을 초기값으로 돌려요. 사전명단과 카드 이미지는 유지돼요. 리허설 후 실제 행사 전에 사용하세요.</p>
+          <div class="row">
+            <input id="reset-text" type="text" placeholder="초기화 라고 입력" style="flex:1;width:auto">
+            <button id="reset" class="btn-red btn-sm">전체 초기화</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel" style="margin-top:14px">
+        <h2>참가자 전체 <span class="muted small" id="plist-count"></span></h2>
+        <div style="overflow-x:auto"><table class="ptable" id="plist"></table></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+/* 공통 클라이언트 유틸 — 재시도 호출, 저장소, 이스케이프, 토스트 */
+var ZG = (function () {
+  var RETRY_DELAYS = [1000, 2000, 4000];
+
+  function sleep(ms) {
+    return new Promise(function (r) { setTimeout(r, ms); });
+  }
+
+  function rawCall(fn, args) {
+    return new Promise(function (resolve, reject) {
+      var runner = google.script.run.withSuccessHandler(resolve).withFailureHandler(reject);
+      runner[fn].apply(runner, args);
+    });
+  }
+
+  /** 서버 호출: 실패하면 1s → 2s → 4s(+지터) 조용히 재시도, 3번 모두 실패할 때만 오류 */
+  function call(fn) {
+    var args = Array.prototype.slice.call(arguments, 1);
+    var attempt = 0;
+    function run() {
+      return rawCall(fn, args).catch(function (err) {
+        if (attempt >= RETRY_DELAYS.length) {
+          var e = new Error('잠시 후 다시 시도해 주세요.');
+          e.network = true;
+          e.cause = err;
+          throw e;
+        }
+        var wait = RETRY_DELAYS[attempt++] + Math.floor(Math.random() * 600);
+        return sleep(wait).then(run);
+      });
+    }
+    return run().then(function (res) {
+      if (res && res.ok) return res.data;
+      var e = new Error((res && res.error) || '알 수 없는 오류가 발생했어요.');
+      e.code = res && res.code;
+      throw e;
+    });
+  }
+
+  var store = {
+    get: function (k) { try { return window.localStorage.getItem(k); } catch (e) { return null; } },
+    set: function (k, v) { try { window.localStorage.setItem(k, v); } catch (e) {} },
+    del: function (k) { try { window.localStorage.removeItem(k); } catch (e) {} },
+    sget: function (k) { try { return window.sessionStorage.getItem(k); } catch (e) { return null; } },
+    sset: function (k, v) { try { window.sessionStorage.setItem(k, v); } catch (e) {} },
+    sdel: function (k) { try { window.sessionStorage.removeItem(k); } catch (e) {} }
+  };
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+
+  function $(sel, root) { return (root || document).querySelector(sel); }
+
+  var toastTimer;
+  function toast(msg, kind) {
+    var el = document.getElementById('toast');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'toast';
+      document.body.appendChild(el);
+    }
+    el.textContent = msg;
+    el.className = 'toast show ' + (kind || '');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { el.className = 'toast'; }, 3200);
+  }
+
+  /** 버튼 중복 클릭 방지: 처리 중 비활성화 */
+  function busy(btn, promiseFn) {
+    if (btn && btn.disabled) return Promise.resolve();
+    var label = btn ? btn.innerHTML : '';
+    if (btn) {
+      btn.disabled = true;
+      btn.classList.add('busy');
+    }
+    return Promise.resolve()
+      .then(promiseFn)
+      .catch(function (e) {
+        toast(e.message, 'err');
+        if (e.code === 'AUTH' && api.onAuthError) api.onAuthError();
+      })
+      .finally(function () {
+        if (btn) {
+          btn.disabled = false;
+          btn.classList.remove('busy');
+          btn.innerHTML = label;
+        }
+      });
+  }
+
+  function time(s) { return s ? String(s).slice(11, 16) : ''; }
+
+  var api = { call: call, sleep: sleep, store: store, esc: esc, $: $, toast: toast, busy: busy, time: time, RETRY_DELAYS: RETRY_DELAYS, onAuthError: null };
+  return api;
+})();
+</script>
+
+  <script>
+  (function () {
+    var $ = ZG.$, esc = ZG.esc;
+    var STATES = ['출석중', '마감', '조편성완료', '카드배정완료', '라운드진행', '공개'];
+    var A = { token: ZG.store.sget('zg_admin'), D: null, loading: false, imgFilled: false, preview: null };
+
+    function call(fn) {
+      var args = Array.prototype.slice.call(arguments, 1);
+      return ZG.call.apply(null, [fn, A.token].concat(args));
+    }
+
+    ZG.onAuthError = logout;
+    function logout() {
+      A.token = null;
+      ZG.store.sdel('zg_admin');
+      $('#v-dash').classList.add('hidden');
+      $('#v-login').classList.remove('hidden');
+    }
+
+    /* ---------- 로그인 ---------- */
+    function doLogin() {
+      ZG.busy($('#login'), function () {
+        return ZG.call('adminLogin', $('#pw').value).then(function (r) {
+          A.token = r.token;
+          ZG.store.sset('zg_admin', r.token);
+          $('#pw').value = '';
+          enter();
+        });
+      });
+    }
+    $('#login').onclick = doLogin;
+    $('#pw').addEventListener('keydown', function (e) { if (e.key === 'Enter') doLogin(); });
+    $('#logout').onclick = logout;
+
+    function enter() {
+      $('#v-login').classList.add('hidden');
+      $('#v-dash').classList.remove('hidden');
+      load();
+    }
+
+    /* ---------- 데이터 ---------- */
+    function load() {
+      if (A.loading || !A.token) return Promise.resolve();
+      A.loading = true;
+      return call('adminDashboard')
+        .then(function (D) { A.D = D; render(D); })
+        .catch(function (e) {
+          if (e.code === 'AUTH') return logout();
+          ZG.toast(e.message, 'err');
+        })
+        .finally(function () { A.loading = false; });
+    }
+    $('#refresh').onclick = function () { ZG.busy($('#refresh'), load); };
+    setInterval(function () { if (A.token && !document.hidden) load(); }, 5000);
+
+    /** 버튼 공통: 실행 → 메시지 → 새로고침 */
+    function act(btn, fn, okMsg) {
+      return ZG.busy(btn, function () {
+        return fn().then(function (r) {
+          if (okMsg) ZG.toast(typeof okMsg === 'function' ? okMsg(r) : okMsg);
+          A.loading = false;
+          return load().then(function () { return r; });
+        });
+      });
+    }
+
+    function stateIs() {
+      var s = A.D && A.D.state.state;
+      return Array.prototype.indexOf.call(arguments, s) >= 0;
+    }
+
+    /* ---------- 렌더 ---------- */
+    function render(D) {
+      var st = D.state, sIdx = STATES.indexOf(st.state);
+      $('#steps').innerHTML = STATES.map(function (s, i) {
+        var label = s === '라운드진행' && st.state === s ? s + ' ' + st.round + 'R' : s;
+        return '<span class="' + (i === sIdx ? 'on' : i < sIdx ? 'done' : '') + '">' + (i < sIdx ? '✓ ' : '') + label + '</span>';
+      }).join('');
+      $('#headcount').textContent = ' · 참가 ' + D.counts.approved + '명' + (D.counts.late ? ' (지각 ' + D.counts.late + '명 포함)' : '');
+
+      // 승인 대기
+      $('#pending-badge').textContent = D.pending.length;
+      $('#pending-list').innerHTML = D.pending.length
+        ? '<ul class="list">' + D.pending.map(function (p) {
+            return '<li><div class="grow"><b>' + esc(p.name) + '</b> <span class="muted small">' + esc(p.phone) + '</span> ' +
+              '<span class="badge ' + (p.type === '지각' ? 'red' : '') + '">' + esc(p.type) + '</span> <span class="muted small">' + ZG.time(p.time) + '</span></div>' +
+              '<button class="btn-sm" data-approve="' + p.id + '">승인</button>' +
+              '<button class="btn-sm btn-ghost" data-del="' + p.id + '">삭제</button></li>';
+          }).join('') + '</ul>'
+        : '<span class="muted small">대기 중인 사람이 없어요.</span>';
+      $('#add-title').textContent = st.state === '출석중' ? '현장 등록 추가 (휴대폰 없는 사람)' : '지각자 추가 (휴대폰 없는 사람)';
+
+      // 출석 현황
+      $('#attend-stat').innerHTML =
+        '<div><b>' + D.counts.approved + '</b><small>승인된 참가자</small></div>' +
+        '<div><b>' + D.counts.pre + '<span class="muted" style="font-size:16px">/' + D.counts.preTotal + '</span></b><small>사전 명단 출석</small></div>' +
+        '<div><b>' + D.counts.walkin + '</b><small>현장 등록</small></div>' +
+        '<div><b>' + D.counts.late + '</b><small>지각</small></div>';
+      $('#iz-list').innerHTML = D.initialZombies.length
+        ? D.initialZombies.map(function (z) {
+            return '<span class="chip">' + (z.attended ? '✅' : z.pending ? '⏳' : '❌') + ' <span class="z">' + esc(z.name) + '</span>' +
+              (z.group ? ' · ' + z.group + '조' : '') + '</span>';
+          }).join('')
+        : '<span class="muted small">사전명단에 최초좀비(Y)가 없어요.</span>';
+      $('#na-summary').textContent = '미출석 명단 (' + D.notAttended.length + '명)';
+      $('#na-list').innerHTML = D.notAttended.map(function (x) { return '<span class="chip">' + esc(x.name) + ' <span class="muted">' + esc(x.phone) + '</span></span>'; }).join('') || '<p class="muted">모두 출석했어요.</p>';
+
+      // ① 마감
+      $('#close-preview').disabled = st.state !== '출석중';
+      if (st.state !== '출석중') {
+        $('#close-box').classList.remove('hidden');
+        $('#close-box').innerHTML = '<div class="ok">마감 완료 · 총인원 ' + esc(D.settings.total) + '명 · ' + esc(D.settings.groups) + '조 · 승리기준 ' +
+          esc(D.settings.winTarget) + '명 · 백신 ' + esc(D.settings.vaccines) + '개<br>교환 규칙: ' + esc(D.settings.exchangeRule) + '</div>';
+        A.preview = null;
+      } else if (!A.preview) {
+        $('#close-box').classList.add('hidden');
+      }
+
+      // ② 조 편성
+      $('#shuffle').disabled = st.state !== '마감';
+      $('#shuffle').textContent = D.draft ? '다시 섞기' : '조 편성';
+      $('#confirm-groups').disabled = !(st.state === '마감' && D.draft);
+      var groups = D.draft || (sIdx >= 2 ? D.groups : null);
+      $('#groups-box').innerHTML = groups
+        ? (D.draft ? '<p class="small muted" style="margin-top:8px">초안이에요. 확인 후 [확정]을 눌러 주세요. 🧟 = 최초 좀비</p>' : '<p class="small muted" style="margin-top:8px">확정된 조 · 🧟 최초 좀비 · ⏰ 지각</p>') +
+          '<div class="gtable">' + groups.map(function (g) {
+            return '<div class="g"><h4>' + g.no + '조 <span class="muted small">' + g.members.length + '명</span></h4>' +
+              g.members.map(function (m) { return '<div class="' + (m.zombie ? 'z' : '') + '">' + (m.zombie ? '🧟 ' : '') + esc(m.name) + (m.late ? ' ⏰' : '') + '</div>'; }).join('') + '</div>';
+          }).join('') + '</div>'
+        : '';
+
+      // ③ 카드
+      $('#assign').disabled = st.state !== '조편성완료';
+      $('#cards-box').innerHTML = D.cards
+        ? '<div class="stat"><div><b>' + D.cards.seen + '<span class="muted" style="font-size:16px">/' + D.cards.total + '</span></b><small>카드 확인</small></div></div>' +
+          (D.cards.notSeen.length ? '<details><summary>아직 안 본 사람 (' + D.cards.notSeen.length + ')</summary>' +
+            D.cards.notSeen.map(function (p) { return '<span class="chip">' + esc(p.name) + ' · ' + p.group + '조</span>'; }).join('') + '</details>' : '<div class="ok">모두 카드를 확인했어요.</div>')
+        : '';
+
+      renderRound(D);
+      renderReveal(D);
+
+      $('#tips').innerHTML = D.tips.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('');
+
+      if (!A.imgFilled) {
+        $('#img-back').value = D.settings.imgBack || '';
+        $('#img-human').value = D.settings.imgHuman || '';
+        $('#img-zombie').value = D.settings.imgZombie || '';
+        A.imgFilled = true;
+      }
+
+      $('#plist-count').textContent = D.participants.length + '명';
+      $('#plist').innerHTML = '<tr><th>조</th><th>이름</th><th>전화</th><th>구분</th><th>승인</th><th>정체</th><th>카드</th><th>출석</th></tr>' +
+        D.participants.map(function (p) {
+          return '<tr><td>' + (p.group || '-') + '</td><td class="' + (p.role === '최초좀비' ? 'z' : '') + '">' + esc(p.name) + '</td><td>' + esc(p.phone) + '</td><td>' + esc(p.type) +
+            '</td><td>' + (p.approved ? 'Y' : '<span class="badge red">대기</span>') + '</td><td>' + esc(p.role || '-') + '</td><td>' + (p.cardSeen ? '✔' : '') + '</td><td>' + ZG.time(p.time) + '</td></tr>';
+        }).join('');
+    }
+
+    function renderRound(D) {
+      var st = D.state;
+      var canStart = (st.state === '카드배정완료' || st.state === '라운드진행') && !st.open && st.round < st.totalRounds;
+      $('#round-badge').textContent = st.round ? st.round + ' / ' + st.totalRounds + 'R' : '';
+      $('#start-round').textContent = (st.round + 1 <= st.totalRounds ? st.round + 1 : st.totalRounds) + '라운드 시작';
+      $('#start-round').disabled = !canStart;
+      $('#open-input').disabled = !(st.state === '라운드진행' && !st.open);
+      $('#close-input').disabled = !st.open;
+
+      var html = '';
+      var last = D.history.filter(function (h) { return h.round === st.round; })[0];
+      if (D.live && st.open) {
+        html += '<div class="result-big"><div class="muted">' + st.round + '라운드 상태 입력 중</div><div class="huge" style="color:var(--gold)">' +
+          D.live.submitted + '<span style="font-size:36px" class="muted">/' + D.live.total + '</span></div><div class="muted small">입력 완료 / 전체</div></div>';
+        html += D.live.notSubmitted.length
+          ? '<h3>미입력자 (' + D.live.notSubmitted.length + ')</h3>' + D.live.notSubmitted.map(function (p) { return '<span class="chip">' + p.group + '조 ' + esc(p.name) + '</span>'; }).join('')
+          : '<div class="ok">전원 입력 완료!</div>';
+      } else if (last && st.state === '라운드진행') {
+        var win = last.zombies >= last.winTarget;
+        html += '<div class="result-big"><div class="muted">' + last.round + '라운드 현재 좀비 수</div><div class="huge">' + last.zombies + '</div>' +
+          '<div style="margin-top:8px">인간 <b>' + last.humans + '</b>명 · 미입력 <b>' + last.missing + '</b>명</div>' +
+          '<div class="' + (win ? 'warn' : 'ok') + '" style="display:inline-block;margin-top:8px">좀비 ' + last.zombies + '명 / 기준 ' + last.winTarget + '명 ' + (win ? '→ 기준 달성!' : '→ 미달') + '</div></div>';
+      } else if (st.state === '라운드진행') {
+        html += '<p class="muted small">라운드 진행 중이에요. 라운드가 끝나면 [상태 입력 열기]를 눌러 주세요.</p>';
+      }
+      $('#round-box').innerHTML = html;
+
+      $('#history-box').innerHTML = D.history.length
+        ? '<h3 style="margin-top:12px">라운드별 결과</h3><p style="font-size:18px;font-weight:800">' +
+          D.history.map(function (h) { return h.round + 'R <span class="z">' + h.zombies + '명</span>'; }).join(' → ') + '</p>' +
+          '<table><tr><th>라운드</th><th>좀비</th><th>인간</th><th>미입력</th><th>기준</th></tr>' +
+          D.history.map(function (h) { return '<tr><td>' + h.round + 'R</td><td class="z">' + h.zombies + '</td><td>' + h.humans + '</td><td>' + h.missing + '</td><td>' + h.winTarget + '</td></tr>'; }).join('') + '</table>'
+        : '';
+    }
+
+    function renderReveal(D) {
+      var st = D.state;
+      $('#reveal').disabled = !((st.state === '카드배정완료' || st.state === '라운드진행') && !st.open);
+      var r = D.reveal;
+      if (!r) { $('#reveal-box').innerHTML = ''; return; }
+      var max = Math.max(r.winTarget, 1);
+      r.history.forEach(function (h) { max = Math.max(max, h.zombies); });
+      $('#reveal-box').innerHTML =
+        '<h3 style="margin-top:10px">최초 좀비</h3>' + r.zombies.map(function (z) { return '<span class="chip z">🧟 ' + esc(z.name) + ' · ' + z.group + '조</span>'; }).join('') +
+        '<h3 style="margin-top:14px">라운드별 좀비 수</h3><div class="bars" style="margin-bottom:28px">' +
+        r.history.map(function (h) { return '<div class="bar" style="height:' + (h.zombies / max * 100) + '%"><span>' + h.zombies + '</span><em>' + h.round + 'R</em></div>'; }).join('') +
+        '<div class="target" style="bottom:' + (r.winTarget / max * 100) + '%"><b>기준 ' + r.winTarget + '</b></div></div>' +
+        '<div class="' + (r.zombieWin ? 'warn' : 'ok') + '" style="font-size:18px;font-weight:800;text-align:center">' + (r.zombieWin ? '🧟 좀비 팀 승리!' : '🧑 인간 팀 승리!') + '</div>';
+    }
+
+    /* ---------- 승인/삭제/추가 ---------- */
+    $('#pending-list').addEventListener('click', function (e) {
+      var b = e.target.closest('button');
+      if (!b) return;
+      if (b.hasAttribute('data-approve')) approve(b, b.getAttribute('data-approve'), b.hasAttribute('data-force'));
+      if (b.hasAttribute('data-del')) {
+        if (!confirm('삭제할까요?')) return;
+        act(b, function () { return call('adminDelete', b.getAttribute('data-del')); }, function (r) { return r.name + '님을 삭제했어요.'; });
+      }
+    });
+
+    function approveMsg(r) {
+      var m = r.name + '님 승인' + (r.group ? ' → ' + r.group + '조' : '') + (r.human ? ' · 인간 카드 지급' : '');
+      return m + (r.notes && r.notes.length ? ' (' + r.notes.join(' ') + ')' : '');
+    }
+
+    function approve(btn, id, force) {
+      ZG.busy(btn, function () {
+        return call('adminApprove', id, force).then(function (r) {
+          if (r.needForce) {
+            if (confirm(r.message + '\n\n강제 승인할까요?')) return approveForce(id);
+            return;
+          }
+          ZG.toast(approveMsg(r));
+          A.loading = false;
+          return load();
+        });
+      });
+    }
+    function approveForce(id) {
+      return call('adminApprove', id, true).then(function (r) { ZG.toast(approveMsg(r)); A.loading = false; return load(); });
+    }
+
+    $('#add-btn').onclick = function () {
+      var name = $('#add-name').value.trim(), phone = $('#add-phone').value.trim();
+      if (!name) return ZG.toast('이름을 입력해 주세요.');
+      if (phone && !/^\d{4}$/.test(phone)) return ZG.toast('전화 뒷자리는 숫자 4자리예요.');
+      ZG.busy($('#add-btn'), function () {
+        return call('adminAddPerson', name, phone, false).then(function (r) {
+          if (r.needForce) {
+            if (!confirm(r.message + '\n\n강제 승인할까요?')) return;
+            return call('adminAddPerson', name, phone, true);
+          }
+          return r;
+        }).then(function (r) {
+          if (!r) return;
+          ZG.toast(r.existing ? r.name + '님은 이미 등록돼 있어요.' : approveMsg(r));
+          $('#add-name').value = '';
+          $('#add-phone').value = '';
+          A.loading = false;
+          return load();
+        });
+      });
+    };
+
+    /* ---------- ① 출석 마감 ---------- */
+    $('#close-preview').onclick = function () {
+      ZG.busy($('#close-preview'), function () {
+        return call('adminPreviewClose').then(function (pv) {
+          A.preview = pv;
+          A.zombieIds = pv.zombies.filter(function (z) { return z.attended; }).map(function (z) { return z.id; });
+          A.replaced = {};
+          drawPreview();
+        });
+      });
+    };
+
+    function nameOf(id) {
+      var c = A.preview.candidates.filter(function (x) { return x.id === id; })[0];
+      return c ? c.name : '?';
+    }
+
+    function drawPreview() {
+      var pv = A.preview, c = pv.calc, box = $('#close-box');
+      box.classList.remove('hidden');
+      var html = '<div class="spacer"></div>';
+      pv.warnings.forEach(function (w) { html += '<div class="warn">⚠️ ' + esc(w) + '</div>'; });
+
+      html += '<h3 style="margin-top:10px">최초 좀비 확정 명단 (' + A.zombieIds.length + '/5)</h3>';
+      html += A.zombieIds.map(function (id) { return '<span class="chip z">🧟 ' + esc(nameOf(id)) + ' <button class="link" data-rm="' + id + '" style="padding:0 0 0 4px">✕</button></span>'; }).join('');
+      pv.suggestions.forEach(function (s, i) {
+        var done = A.replaced[i];
+        html += '<div class="warn">' + esc(s.absent) + ' 미출석 → ' +
+          (s.candidate
+            ? '예비 ' + s.candidate.rank + '번 <b>' + esc(s.candidate.name) + '</b> ' + (done ? '<span class="badge green">교체됨</span>' : '<button class="btn-sm btn-gold" data-swap="' + i + '">교체</button>')
+            : '출석한 예비 인원이 없어요 (아래에서 직접 선택)') + '</div>';
+      });
+      if (A.zombieIds.length < 5) {
+        html += '<div class="row" style="margin-top:6px"><select id="z-pick" style="flex:1;width:auto;font-size:14px;padding:8px"><option value="">직접 선택해서 추가…</option>' +
+          pv.candidates.filter(function (x) { return A.zombieIds.indexOf(x.id) < 0; })
+            .map(function (x) { return '<option value="' + x.id + '">' + esc(x.name) + ' (' + esc(x.phone) + ')</option>'; }).join('') +
+          '</select><button class="btn-sm" id="z-add">추가</button></div>';
+      }
+
+      html += '<h3 style="margin-top:14px">자동 계산값 (수정 가능)</h3><div class="form2">' +
+        field('f-total', '총인원 N', c.total) + field('f-groups', '조수', c.groups) +
+        field('f-win', '승리기준 (좀비 수)', c.winTarget) + field('f-vac', '백신수', c.vaccines) + '</div>' +
+        '<label>교환 규칙</label><input id="f-rule" type="text" value="' + esc(c.exchangeRule) + '">' +
+        '<div class="spacer"></div><button class="btn-block btn-gold" id="close-confirm">확정하고 출석 마감</button>';
+      box.innerHTML = html;
+
+      $('#f-groups').oninput = function () {
+        var g = parseInt(this.value, 10);
+        if (g > 0) $('#f-rule').value = g < 10 ? '같은 조와는 라운드마다 1번까지' : '같은 조와는 게임 전체에서 1번만';
+      };
+      if ($('#z-add')) $('#z-add').onclick = function () {
+        var id = $('#z-pick').value;
+        if (id) { A.zombieIds.push(id); drawPreview(); }
+      };
+      $('#close-confirm').onclick = confirmClose;
+    }
+
+    function field(id, label, v) {
+      return '<div><label>' + label + '</label><input id="' + id + '" type="number" min="0" value="' + esc(v) + '"></div>';
+    }
+
+    $('#close-box').addEventListener('click', function (e) {
+      var b = e.target.closest('button');
+      if (!b || !A.preview) return;
+      if (b.hasAttribute('data-swap')) {
+        var i = Number(b.getAttribute('data-swap')), s = A.preview.suggestions[i];
+        if (A.zombieIds.length >= 5) return ZG.toast('이미 5명이에요. 먼저 한 명을 빼 주세요.');
+        A.zombieIds.push(s.candidate.id);
+        A.replaced[i] = true;
+        drawPreview();
+      }
+      if (b.hasAttribute('data-rm')) {
+        var id = b.getAttribute('data-rm');
+        A.zombieIds = A.zombieIds.filter(function (x) { return x !== id; });
+        A.preview.suggestions.forEach(function (s, j) { if (s.candidate && s.candidate.id === id) A.replaced[j] = false; });
+        drawPreview();
+      }
+    });
+
+    function confirmClose() {
+      var pv = A.preview;
+      var msgs = [];
+      if (pv.pending.length) msgs.push('승인 대기 ' + pv.pending.length + '명이 있어요. 마감 후 승인하면 지각자처럼 처리돼요.');
+      if (A.zombieIds.length !== 5) msgs.push('최초 좀비가 ' + A.zombieIds.length + '명이에요 (기준 5명).');
+      if (msgs.length && !confirm(msgs.join('\n') + '\n\n그래도 마감할까요?')) return;
+      if (!msgs.length && !confirm('출석을 마감할까요?')) return;
+      var payload = {
+        zombieIds: A.zombieIds,
+        total: $('#f-total').value, groups: $('#f-groups').value,
+        winTarget: $('#f-win').value, vaccines: $('#f-vac').value, exchangeRule: $('#f-rule').value
+      };
+      act($('#close-confirm'), function () { return call('adminConfirmClose', payload); }, '출석을 마감했어요.').then(function (r) { if (r) A.preview = null; });
+    }
+
+    /* ---------- ②~⑤ ---------- */
+    $('#shuffle').onclick = function () { act($('#shuffle'), function () { return call('adminShuffleGroups'); }, '조를 편성했어요. 확인 후 [확정]을 눌러 주세요.'); };
+    $('#confirm-groups').onclick = function () {
+      if (!confirm('이 조 편성으로 확정할까요? 참가자 화면에 조가 발표돼요.')) return;
+      act($('#confirm-groups'), function () { return call('adminConfirmGroups'); }, '조 편성을 확정했어요.');
+    };
+    $('#assign').onclick = function () {
+      if (!confirm('카드를 배정할까요? 참가자들이 정체 카드를 볼 수 있게 돼요.')) return;
+      act($('#assign'), function () { return call('adminAssignCards'); }, function (r) { return '카드 배정 완료 (' + r.total + '명, 최초 좀비 ' + r.zombies + '명)'; });
+    };
+    $('#start-round').onclick = function () { act($('#start-round'), function () { return call('adminStartRound'); }, function (r) { return r.round + '라운드를 시작했어요.'; }); };
+    $('#open-input').onclick = function () { act($('#open-input'), function () { return call('adminOpenInput'); }, '상태 입력을 열었어요. "1분 안에 입력해 주세요"라고 안내해 주세요.'); };
+    $('#close-input').onclick = function () { act($('#close-input'), function () { return call('adminCloseInput'); }, function (r) { return r.round + '라운드 집계: 좀비 ' + r.zombies + '명'; }); };
+    $('#reveal').onclick = function () {
+      if (!confirm('정체를 공개할까요? 모든 참가자 화면에 최초 좀비 명단이 나타나요.')) return;
+      act($('#reveal'), function () { return call('adminReveal'); }, '정체를 공개했어요!');
+    };
+
+    $('#img-save').onclick = function () {
+      act($('#img-save'), function () {
+        return call('adminSetImages', { back: $('#img-back').value, human: $('#img-human').value, zombie: $('#img-zombie').value });
+      }).then(function (r) {
+        if (!r) return;
+        var names = { '이미지_뒷면': '뒷면', '이미지_인간': '인간', '이미지_좀비': '좀비' };
+        $('#img-result').innerHTML = Object.keys(r.check).map(function (k) {
+          var v = r.check[k];
+          return names[k] + ': ' + (v === null ? '<span class="muted">비어 있음 (이모지)</span>' : v ? '✅ 읽기 성공' : '<span style="color:var(--red)">❌ 파일을 읽지 못했어요 (ID·권한 확인)</span>');
+        }).join('<br>');
+        A.imgFilled = false;
+      });
+    };
+
+    $('#reset').onclick = function () {
+      var t = $('#reset-text').value.trim();
+      if (t !== '초기화') return ZG.toast('"초기화"라고 정확히 입력해 주세요.');
+      if (!confirm('정말 전체 초기화할까요? 참가자와 라운드 기록이 모두 지워져요.')) return;
+      act($('#reset'), function () { return call('adminReset', t); }, '초기화했어요.').then(function (r) {
+        if (!r) return;
+        $('#reset-text').value = '';
+        A.preview = null;
+        $('#close-box').classList.add('hidden');
+      });
+    };
+
+    if (A.token) enter(); else logout();
+  })();
+  </script>
+</body>
+</html>
