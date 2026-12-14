@@ -588,7 +588,7 @@ var ZG = (function () {
       if (st.state !== '출석중') {
         $('#close-box').classList.remove('hidden');
         $('#close-box').innerHTML = '<div class="ok">마감 완료 · 총인원 ' + esc(D.settings.total) + '명 · ' + esc(D.settings.groups) + '조 · 승리기준 ' +
-          esc(D.settings.winTarget) + '명 · 백신 ' + esc(D.settings.vaccines) + '개<br>교환 규칙: ' + esc(D.settings.exchangeRule) + '</div>';
+          esc(D.settings.winTarget) + '명<br>교환 규칙: ' + esc(D.settings.exchangeRule) + '</div>';
         A.preview = null;
       } else if (!A.preview) {
         $('#close-box').classList.add('hidden');
@@ -787,7 +787,7 @@ var ZG = (function () {
 
       html += '<h3 style="margin-top:14px">자동 계산값 (수정 가능)</h3><div class="form2">' +
         field('f-total', '총인원 N', c.total) + field('f-groups', '조수', c.groups) +
-        field('f-win', '승리기준 (좀비 수)', c.winTarget) + field('f-vac', '백신수', c.vaccines) + '</div>' +
+        field('f-win', '승리기준 (좀비 수)', c.winTarget) + '</div>' +
         '<label>교환 규칙</label><input id="f-rule" type="text" value="' + esc(c.exchangeRule) + '">' +
         '<div class="spacer"></div><button class="btn-block btn-gold" id="close-confirm">확정하고 출석 마감</button>';
       box.innerHTML = html;
@@ -835,7 +835,7 @@ var ZG = (function () {
       var payload = {
         zombieIds: A.zombieIds,
         total: $('#f-total').value, groups: $('#f-groups').value,
-        winTarget: $('#f-win').value, vaccines: $('#f-vac').value, exchangeRule: $('#f-rule').value
+        winTarget: $('#f-win').value, exchangeRule: $('#f-rule').value
       };
       act($('#close-confirm'), function () { return call('adminConfirmClose', payload); }, '출석을 마감했어요.').then(function (r) { if (r) A.preview = null; });
     }
