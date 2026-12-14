@@ -554,7 +554,7 @@ var ZG = (function () {
               '<button class="btn-sm" data-approve="' + p.id + '">승인</button>' +
               '<button class="btn-sm btn-ghost" data-del="' + p.id + '">삭제</button></li>';
           }).join('') + '</ul>'
-        : '<span class="muted small">승인 대기 없음 (마지막 라운드 시작 후 온 사람만 여기서 강제 승인)</span>';
+        : '<span class="muted small">승인 대기 없음 (정체 공개 후 온 사람만 여기서 강제 승인)</span>';
       $('#pending-badge').classList.toggle('hidden', !D.pending.length);
       var W = D.walkins || [];
       $('#walkin-list').innerHTML = W.length

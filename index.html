@@ -257,8 +257,8 @@
         <h1 id="ci-title">출석하기</h1>
         <p class="muted small" id="ci-desc">신청할 때 쓴 이름을 입력해 주세요.</p>
         <div id="ci-late-block" class="hidden panel hl" style="margin-top:12px">
-          <b>마지막 라운드라 관전으로 함께해요 🎅</b>
-          <p class="small muted">이미 마지막 라운드가 시작돼서 게임에는 참여할 수 없어요. 운영진에게 말씀해 주세요.</p>
+          <b>게임이 끝났어요 🎅</b>
+          <p class="small muted">이미 정체가 공개돼서 게임에는 참여할 수 없어요. 운영진에게 말씀해 주세요.</p>
           <button class="link" id="ci-late-anyway">그래도 등록 요청하기</button>
         </div>
         <div id="ci-search">
@@ -475,7 +475,7 @@ var ZG = (function () {
     }
 
     function lastRoundStarted(st) {
-      return st && (st.state === '공개' || (st.state === '라운드진행' && st.round >= st.totalRounds));
+      return st && st.state === '공개'; // 정체 공개(게임 종료) 뒤에만 참여 불가
     }
 
     /* ---------- 출석 화면 ---------- */
@@ -584,9 +584,9 @@ var ZG = (function () {
       $('#sub').textContent = me.name + '님';
       if (me.status !== 'active') {
         var blocked = me.status === 'blocked';
-        $('#pd-title').textContent = blocked ? '마지막 라운드라 관전으로 함께해요' : '운영진 확인 중이에요';
+        $('#pd-title').textContent = blocked ? '게임이 끝났어요' : '운영진 확인 중이에요';
         $('#pd-desc').textContent = blocked
-          ? '이미 마지막 라운드가 시작돼서 게임 참여는 어려워요. 운영진에게 말씀해 주세요.'
+          ? '이미 정체가 공개돼서 게임 참여는 어려워요. 운영진에게 말씀해 주세요.'
           : '승인되면 이 화면이 자동으로 넘어가요. 화면을 켜 두세요.';
         $('#pd-name').textContent = me.name + ' · ' + (me.type === '지각' ? '지각 등록' : '현장 등록');
         show('v-pending');
