@@ -16,19 +16,36 @@
         if (name === 'withFailureHandler') return function (h) { return make(ok, h); };
         return function () {
           var args = Array.prototype.slice.call(arguments);
+          // 응답 없이 멈춘 요청이 화면 갱신을 영영 막지 않도록 40초 후 끊고 실패 처리 (→ 자동 재시도)
+          var ctl = typeof AbortController === 'function' ? new AbortController() : null;
+          var done = false;
+          var timer = setTimeout(function () {
+            if (done) return;
+            done = true;
+            if (ctl) ctl.abort();
+            if (fail) fail(new Error('서버 응답 시간 초과'));
+          }, 40000);
           fetch(API_URL, {
             method: 'POST',
             body: JSON.stringify({ fn: String(name), args: args }), // text/plain → CORS 사전 요청 없음
             redirect: 'follow',
             credentials: 'omit',
-            cache: 'no-store'
+            cache: 'no-store',
+            signal: ctl ? ctl.signal : undefined
           })
             .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
             .then(function (j) {
-              if (j && j.__error) throw new Error(j.__error);
+              if (done) return;
+              done = true;
+              clearTimeout(timer);
+              if (j && j.__error) { if (fail) fail(new Error(j.__error)); return; }
               if (ok) ok(j);
-            })
-            .catch(function (e) { if (fail) fail(e); });
+            }, function (e) {
+              if (done) return;
+              done = true;
+              clearTimeout(timer);
+              if (fail) fail(e);
+            });
         };
       }
     });
@@ -459,16 +476,16 @@ var ZG = (function () {
         call('pollState')
           .then(function (st) {
             S.st = st;
-            if (st.version !== self.version || Date.now() - (self.loadedAt || 0) > 60000) return self.refresh();
+            if (st.version !== self.version || Date.now() - (self.loadedAt || 0) > 60000) return self.refresh(st.version);
           })
           .catch(function () {})
           .then(function () { self.poll(10000 + Math.random() * 5000); });
       }, delay);
     };
-    Bot.prototype.refresh = function () {
+    Bot.prototype.refresh = function (minVersion) {
       var self = this;
       self.loadedAt = Date.now();
-      return call('getMyInfo', self.pid).then(function (me) {
+      return call('getMyInfo', self.pid, minVersion || 0).then(function (me) {
         self.version = me.state.version;
         S.st = me.state;
         if (!me.found) { self.pid = null; self.status = '기록 없음(초기화됨)'; self.draw(); return; }
