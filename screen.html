@@ -3,7 +3,7 @@
 <html lang="ko">
 <head>
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>🎄 인간 vs 좀비 — 발표 화면</title>
+  <title>🎄 크리스마스 파티 게임</title>
   <meta name="robots" content="noindex">
   <script>
 /* google.script.run → fetch POST (구글 쿠키 미전송) — tools/build-web.js 가 넣음 */
@@ -377,15 +377,16 @@ var ZG = (function () {
       } else if (st.state === '출석중') {
         var qr = qrSvg();
         html = qr
-          ? '<div class="s-title">🎄 크리스마스 인간 vs 좀비 🧟</div><div class="checkin"><div class="qrbox">' + qr + '</div>' +
+          ? '<div class="s-title">🎄 크리스마스 파티 게임 🎁</div><div class="checkin"><div class="qrbox">' + qr + '</div>' +
             '<div class="count"><div class="s-mid">📱 카메라로 찍고<br>출석하세요</div><div class="s-big" style="color:var(--gold);margin-top:3vh">' + st.count + '</div><div class="s-mid">명 출석</div></div></div>'
-          : '<div class="s-title">🎄 크리스마스 인간 vs 좀비 🧟</div><div class="s-sub">QR 코드로 접속해서 출석해 주세요</div><div class="s-big" style="color:var(--gold)">' + st.count + '</div><div class="s-mid">명 출석</div>';
+          : '<div class="s-title">🎄 크리스마스 파티 게임 🎁</div><div class="s-sub">QR 코드로 접속해서 출석해 주세요</div><div class="s-big" style="color:var(--gold)">' + st.count + '</div><div class="s-mid">명 출석</div>';
       } else {
         var label = { '마감': '곧 조가 발표돼요', '조편성완료': '조가 발표됐어요! 휴대폰을 확인하세요', '카드배정완료': '정체 카드를 확인하세요 🤫' }[st.state] || '';
-        html = '<div class="s-title">🎄 크리스마스 인간 vs 좀비 🧟</div><div class="s-mid" style="margin-top:3vh">' + label + '</div>' +
+        var opened = st.state === '카드배정완료'; // 카드를 나눠 준 뒤에야 게임 정체 공개
+        html = '<div class="s-title">' + (opened ? '🎄 크리스마스 인간 vs 좀비 🧟' : '🎄 크리스마스 파티 게임 🎁') + '</div><div class="s-mid" style="margin-top:3vh">' + label + '</div>' +
           '<div class="s-row"><div><b>' + st.count + '</b><small>참가 인원</small></div>' +
           (d.groups ? '<div><b>' + d.groups + '</b><small>조</small></div>' : '') +
-          (d.winTarget ? '<div><b>' + d.winTarget + '</b><small>좀비 승리기준</small></div>' : '') +
+          (opened && d.winTarget ? '<div><b>' + d.winTarget + '</b><small>좀비 승리기준</small></div>' : '') +
           '</div>' +
           (d.exchangeRule ? '<div class="s-sub" style="margin-top:4vh">교환 규칙: ' + esc(d.exchangeRule) + '</div>' : '');
       }

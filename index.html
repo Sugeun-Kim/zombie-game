@@ -3,7 +3,7 @@
 <html lang="ko">
 <head>
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>🎄 인간 vs 좀비</title>
+  <title>🎄 크리스마스 파티 게임</title>
   <meta name="robots" content="noindex">
   <script>
 /* google.script.run → fetch POST (구글 쿠키 미전송) — tools/build-web.js 가 넣음 */
@@ -243,8 +243,8 @@
     <div class="brand">
       <div class="logo">🎄</div>
       <div>
-        <div class="title">크리스마스 인간 vs 좀비</div>
-        <div class="sub" id="sub">출석 · 조 · 정체 카드</div>
+        <div class="title" id="brand-title">크리스마스 파티 게임</div>
+        <div class="sub" id="sub">출석 · 조 확인</div>
       </div>
     </div>
 
@@ -478,7 +478,14 @@ var ZG = (function () {
     }
 
     /* ---------- 출석 화면 ---------- */
+    /** 카드 배정 전까지는 어떤 게임인지 드러내지 않음 */
+    function setBrand(st) {
+      var open = !!st && ['카드배정완료', '라운드진행', '공개'].indexOf(st.state) >= 0;
+      $('#brand-title').textContent = open ? '크리스마스 인간 vs 좀비' : '크리스마스 파티 게임';
+    }
+
     function renderCheckin() {
+      setBrand(S.st);
       var st = S.st || {};
       var late = st.state && st.state !== '출석중';
       $('#ci-title').textContent = late ? '지각 등록' : '출석하기';
@@ -572,6 +579,7 @@ var ZG = (function () {
 
     function render() {
       var me = S.me, st = me.state;
+      setBrand(st);
       $('#sub').textContent = me.name + '님';
       if (me.status !== 'active') {
         var blocked = me.status === 'blocked';
