@@ -498,9 +498,10 @@ var ZG = (function () {
         self.input = me.canInput ? me.myInput : null;
         self.flash();
         self.draw();
+        if (me.cardReady && self.card && self.card.rev !== me.cardRev) self.card = null; // 정체가 바뀜 → 카드 다시 받기
         if (me.cardReady && !self.card) {
           call('getMyCard', self.pid).then(function (c) {
-            self.card = { label: c.label, emoji: c.emoji };
+            self.card = { label: c.label, emoji: c.emoji, rev: c.rev };
             self.draw();
             setTimeout(function () { call('markCardSeen', self.pid).catch(function () {}); }, 2000 + Math.random() * 15000);
           }).catch(function () {});
@@ -518,7 +519,13 @@ var ZG = (function () {
         // 라운드가 갈수록 감염이 늘어나는 흐름. 최초 좀비는 가끔 "인간"을 눌러도 서버가 좀비로 집계
         var v = zombie ? (Math.random() < 0.3 ? '인간' : '좀비') : (Math.random() < 0.25 * round ? '좀비' : '인간');
         call('submitStatus', self.pid, v)
-          .then(function (r) { self.input = r.value; self.status = round + 'R 입력 완료'; self.flash(); self.draw(); })
+          .then(function (r) {
+            self.input = r.value;
+            self.status = round + 'R 입력 완료';
+            if (self.card && self.card.rev !== r.cardRev) self.refresh(); // 카드가 바뀌면 바로 반영
+            self.flash();
+            self.draw();
+          })
           .catch(function (e) { self.status = '입력 거부: ' + e.message; self.pendingInput = null; self.draw(); });
       }, lo + Math.random() * (hi - lo));
     };

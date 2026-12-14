@@ -634,6 +634,8 @@ var ZG = (function () {
           .then(function (res) {
             S.me.myInput = res.value;
             renderInputChoice(res.value);
+            S.me.cardRev = res.cardRev;
+            if (S.me.cardReady) ensureCard();
           })
           .catch(function (e) {
             ZG.toast(e.message, 'err');
@@ -665,6 +667,13 @@ var ZG = (function () {
     }
 
     function ensureCard() {
+      // 정체가 바뀌었으면(라운드 입력으로 인간↔좀비) 카드를 뒷면으로 돌리고 새로 받기
+      if (S.card && S.me && S.me.cardRev != null && S.card.rev !== S.me.cardRev) {
+        S.card = null;
+        $('#card').removeAttribute('data-drawn');
+        $('#card').classList.remove('flipped');
+        ZG.toast('정체 카드가 바뀌었어요. 카드를 터치해서 확인하세요.');
+      }
       if (S.card) return drawCard();
       if (S.cardLoading) return;
       S.cardLoading = true;
