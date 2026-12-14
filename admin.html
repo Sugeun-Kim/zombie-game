@@ -792,10 +792,6 @@ var ZG = (function () {
         '<div class="spacer"></div><button class="btn-block btn-gold" id="close-confirm">확정하고 출석 마감</button>';
       box.innerHTML = html;
 
-      $('#f-groups').oninput = function () {
-        var g = parseInt(this.value, 10);
-        if (g > 0) $('#f-rule').value = g < 10 ? '같은 조와는 라운드마다 1번까지' : '같은 조와는 게임 전체에서 1번만';
-      };
       if ($('#z-add')) $('#z-add').onclick = function () {
         var id = $('#z-pick').value;
         if (id) { A.zombieIds.push(id); drawPreview(); }
