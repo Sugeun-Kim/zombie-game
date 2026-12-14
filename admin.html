@@ -243,8 +243,10 @@
       <div class="grid">
         <!-- 승인 대기 -->
         <div class="panel" id="p-pending">
-          <h2>승인 대기 <span class="badge red" id="pending-badge">0</span></h2>
+          <h2>현장·지각 등록 <span class="badge red" id="pending-badge">0</span></h2>
+          <p class="small muted" style="margin:0 0 8px">현장·지각 등록은 자동 승인돼요 (조 편성 이후면 인원이 적은 조에 자동 배정). 잘못 들어온 사람만 삭제하세요.</p>
           <div id="pending-list" class="small muted">대기 중인 사람이 없어요.</div>
+          <div id="walkin-list"></div>
           <div class="spacer"></div>
           <h3 id="add-title">현장 등록 추가 (휴대폰 없는 사람)</h3>
           <div class="row">
@@ -535,7 +537,17 @@ var ZG = (function () {
               '<button class="btn-sm" data-approve="' + p.id + '">승인</button>' +
               '<button class="btn-sm btn-ghost" data-del="' + p.id + '">삭제</button></li>';
           }).join('') + '</ul>'
-        : '<span class="muted small">대기 중인 사람이 없어요.</span>';
+        : '<span class="muted small">승인 대기 없음 (마지막 라운드 시작 후 온 사람만 여기서 강제 승인)</span>';
+      $('#pending-badge').classList.toggle('hidden', !D.pending.length);
+      var W = D.walkins || [];
+      $('#walkin-list').innerHTML = W.length
+        ? '<ul class="list" style="max-height:260px;overflow:auto">' + W.map(function (p) {
+            return '<li><div class="grow"><b>' + esc(p.name) + '</b> <span class="muted small">' + esc(p.phone) + '</span> ' +
+              '<span class="badge ' + (p.type === '지각' ? 'red' : '') + '">' + esc(p.type) + '</span>' + (p.group ? ' <b style="color:var(--gold)">' + p.group + '조</b>' : '') +
+              ' <span class="muted small">' + ZG.time(p.time) + '</span></div>' +
+              '<button class="btn-sm btn-ghost" data-del="' + p.id + '">삭제</button></li>';
+          }).join('') + '</ul>'
+        : '';
       $('#add-title').textContent = st.state === '출석중' ? '현장 등록 추가 (휴대폰 없는 사람)' : '지각자 추가 (휴대폰 없는 사람)';
 
       // 출석 현황
@@ -657,6 +669,12 @@ var ZG = (function () {
     }
 
     /* ---------- 승인/삭제/추가 ---------- */
+    $('#walkin-list').addEventListener('click', function (e) {
+      var b = e.target.closest('button');
+      if (!b || !b.hasAttribute('data-del')) return;
+      if (!confirm('잘못 등록된 사람이면 삭제할까요?')) return;
+      act(b, function () { return call('adminDelete', b.getAttribute('data-del')); }, function (r) { return r.name + '님을 삭제했어요.'; });
+    });
     $('#pending-list').addEventListener('click', function (e) {
       var b = e.target.closest('button');
       if (!b) return;

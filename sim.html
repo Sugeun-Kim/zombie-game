@@ -459,7 +459,7 @@ var ZG = (function () {
         call('pollState')
           .then(function (st) {
             S.st = st;
-            if (st.version !== self.version) return self.refresh();
+            if (st.version !== self.version || Date.now() - (self.loadedAt || 0) > 60000) return self.refresh();
           })
           .catch(function () {})
           .then(function () { self.poll(10000 + Math.random() * 5000); });
@@ -467,6 +467,7 @@ var ZG = (function () {
     };
     Bot.prototype.refresh = function () {
       var self = this;
+      self.loadedAt = Date.now();
       return call('getMyInfo', self.pid).then(function (me) {
         self.version = me.state.version;
         S.st = me.state;

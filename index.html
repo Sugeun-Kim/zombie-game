@@ -256,7 +256,7 @@
 
       <div class="panel hidden" id="ci-walkin">
         <h2>명단에 없어요</h2>
-        <p class="small muted">이름과 전화번호 뒷자리 4자리를 입력하면 운영진이 확인해요.</p>
+        <p class="small muted">이름과 전화번호 뒷자리 4자리를 입력하면 바로 참여할 수 있어요.</p>
         <label for="wi-name">이름</label>
         <input id="wi-name" type="text" autocomplete="name">
         <label for="wi-phone">전화번호 뒷자리</label>
@@ -466,7 +466,7 @@ var ZG = (function () {
       var late = st.state && st.state !== '출석중';
       $('#ci-title').textContent = late ? '지각 등록' : '출석하기';
       $('#ci-desc').textContent = late
-        ? '출석이 마감됐어요. 이름으로 찾아 지각 등록을 하면 운영진이 확인해요.'
+        ? '출석이 마감됐어요. 이름으로 찾아 지각 등록을 하면 바로 조가 배정돼요.'
         : '신청할 때 쓴 이름을 입력해 주세요.';
       var blocked = late && lastRoundStarted(st) && !S.forceLate;
       $('#ci-late-block').classList.toggle('hidden', !blocked);
@@ -534,6 +534,7 @@ var ZG = (function () {
     /* ---------- 본인 정보 ---------- */
     function loadMe() {
       if (!S.pid) { renderCheckin(); return Promise.resolve(); }
+      S.loadedAt = Date.now();
       return ZG.call('getMyInfo', S.pid).then(function (me) {
         S.st = me.state;
         S.version = me.state.version;
@@ -687,7 +688,8 @@ var ZG = (function () {
           $('#net').classList.add('hidden');
           var prev = S.st;
           S.st = st;
-          if (st.version !== S.version) {
+          // 버전이 바뀌었거나, 1분 넘게 내 정보를 다시 안 받았으면 (안전장치) 다시 받기
+          if (st.version !== S.version || (S.pid && Date.now() - (S.loadedAt || 0) > 60000)) {
             S.version = st.version;
             if (S.pid) return loadMe();
             renderCheckin();
