@@ -225,6 +225,12 @@
     details summary { cursor: pointer; color: var(--muted); font-size: 14px; margin-top: 6px; }
     .ptable td, .ptable th { font-size: 13px; padding: 6px 4px; }
     .wrap.wide { padding-top: 16px; }
+    .bgrp { display: inline-block; min-width: 22px; text-align: center; font-size: 12px; font-weight: 900; padding: 1px 6px; border-radius: 6px; background: var(--gold); color: #2b2205; }
+    .btable { width: 100%; margin-top: 8px; }
+    .btable td, .btable th { font-size: 14px; padding: 7px 6px; text-align: left; }
+    .btable tr.snack td { background: rgba(241, 196, 90, 0.12); }
+    .snackline { margin-top: 10px; font-size: 15px; }
+    .snackline b.now { font-size: 22px; color: var(--gold); }
     .topbar { position: sticky; top: 0; z-index: 5; background: rgba(12, 22, 17, 0.92); backdrop-filter: blur(6px); padding: 10px 0; margin-bottom: 8px; border-bottom: 1px solid var(--line); }
   </style>
 </head>
@@ -588,7 +594,7 @@ var ZG = (function () {
       if (st.state !== '출석중') {
         $('#close-box').classList.remove('hidden');
         $('#close-box').innerHTML = '<div class="ok">마감 완료 · 총인원 ' + esc(D.settings.total) + '명 · ' + esc(D.settings.groups) + '조 · 승리기준 ' +
-          esc(D.settings.winTarget) + '명<br>교환 규칙: ' + esc(D.settings.exchangeRule) + '</div>';
+          esc(D.settings.winTarget) + '명' + (D.settings.vaccines !== '' && D.settings.vaccines != null ? ' · 백신 ' + esc(D.settings.vaccines) + '개 준비' : '') + '<br>교환 규칙: ' + esc(D.settings.exchangeRule) + '</div>';
         A.preview = null;
       } else if (!A.preview) {
         $('#close-box').classList.add('hidden');
@@ -599,10 +605,14 @@ var ZG = (function () {
       $('#shuffle').textContent = D.draft ? '다시 섞기' : '조 편성';
       $('#confirm-groups').disabled = !(st.state === '마감' && D.draft);
       var groups = D.draft || (sIdx >= 2 ? D.groups : null);
+      var bgroups = D.draft ? D.draftBooths : D.booths && D.booths.groups;
       $('#groups-box').innerHTML = groups
-        ? (D.draft ? '<p class="small muted" style="margin-top:8px">초안이에요. 확인 후 [확정]을 눌러 주세요. 🧟 = 최초 좀비</p>' : '<p class="small muted" style="margin-top:8px">확정된 조 · 🧟 최초 좀비 · ⏰ 지각</p>') +
+        ? (D.draft ? '<p class="small muted" style="margin-top:8px">초안이에요. 확인 후 [확정]을 눌러 주세요. 🧟 = 최초 좀비 · <span class="bgrp">A</span> 부스그룹</p>' : '<p class="small muted" style="margin-top:8px">확정된 조 · 🧟 최초 좀비 · ⏰ 지각 · <span class="bgrp">A</span> 부스그룹</p>') +
+          (bgroups ? '<div class="snackline">부스그룹 인원: ' + bgroups.filter(function (x) { return x.groups.length; }).map(function (x) {
+            return '<span class="bgrp">' + x.letter + '</span> <b>' + x.people + '명</b> <span class="muted small">(' + x.groups.join('·') + '조)</span>';
+          }).join(' &nbsp;/&nbsp; ') + '</div>' : '') +
           '<div class="gtable">' + groups.map(function (g) {
-            return '<div class="g"><h4>' + g.no + '조 <span class="muted small">' + g.members.length + '명</span></h4>' +
+            return '<div class="g"><h4>' + g.no + '조 ' + (g.booth ? '<span class="bgrp">' + g.booth + '</span> ' : '') + '<span class="muted small">' + g.members.length + '명</span></h4>' +
               g.members.map(function (m) { return '<div class="' + (m.zombie ? 'z' : '') + '">' + (m.zombie ? '🧟 ' : '') + esc(m.name) + (m.late ? ' ⏰' : '') + '</div>'; }).join('') + '</div>';
           }).join('') + '</div>'
         : '';
@@ -628,9 +638,9 @@ var ZG = (function () {
       }
 
       $('#plist-count').textContent = D.participants.length + '명';
-      $('#plist').innerHTML = '<tr><th>조</th><th>이름</th><th>전화</th><th>구분</th><th>승인</th><th>정체</th><th>카드</th><th>출석</th></tr>' +
+      $('#plist').innerHTML = '<tr><th>조</th><th>부스</th><th>이름</th><th>전화</th><th>구분</th><th>승인</th><th>정체</th><th>카드</th><th>출석</th></tr>' +
         D.participants.map(function (p) {
-          return '<tr><td>' + (p.group || '-') + '</td><td class="' + (p.role === '최초좀비' ? 'z' : '') + '">' + esc(p.name) + '</td><td>' + esc(p.phone) + '</td><td>' + esc(p.type) +
+          return '<tr><td>' + (p.group || '-') + '</td><td>' + (p.booth || '-') + '</td><td class="' + (p.role === '최초좀비' ? 'z' : '') + '">' + esc(p.name) + '</td><td>' + esc(p.phone) + '</td><td>' + esc(p.type) +
             '</td><td>' + (p.approved ? 'Y' : '<span class="badge red">대기</span>') + '</td><td>' + esc(p.role || '-') + '</td><td>' + (p.cardSeen ? '✔' : '') + '</td><td>' + ZG.time(p.time) + '</td></tr>';
         }).join('');
     }
@@ -660,7 +670,7 @@ var ZG = (function () {
       } else if (st.state === '라운드진행') {
         html += '<p class="muted small">라운드 진행 중이에요. 라운드가 끝나면 [상태 입력 열기]를 눌러 주세요.</p>';
       }
-      $('#round-box').innerHTML = html;
+      $('#round-box').innerHTML = html + boothHtml(D);
 
       $('#history-box').innerHTML = D.history.length
         ? '<h3 style="margin-top:12px">라운드별 결과</h3><p style="font-size:18px;font-weight:800">' +
@@ -668,6 +678,29 @@ var ZG = (function () {
           '<table><tr><th>라운드</th><th>좀비</th><th>인간</th><th>미입력</th><th>기준</th></tr>' +
           D.history.map(function (h) { return '<tr><td>' + h.round + 'R</td><td class="z">' + h.zombies + '</td><td>' + h.humans + '</td><td>' + h.missing + '</td><td>' + h.winTarget + '</td></tr>'; }).join('') + '</table>'
         : '';
+    }
+
+    /** 부스 배치표: 진행 중 라운드(끝났으면 다음 라운드) + 라운드별 간식 코너 인원 */
+    function boothHtml(D) {
+      var B = D.booths, st = D.state;
+      if (!B || st.state === '공개') return '';
+      var focus = 1, label = '1라운드 부스 배치 (예정)';
+      if (st.state === '라운드진행' && st.round > 0) {
+        var ended = !st.open && D.history.some(function (h) { return h.round === st.round; });
+        if (ended && st.round < st.totalRounds) { focus = st.round + 1; label = focus + '라운드 부스 배치 (다음)'; }
+        else { focus = st.round; label = focus + '라운드 부스 배치 (지금)'; }
+      }
+      var R = B.rounds.filter(function (r) { return r.round === focus; })[0];
+      if (!R) return '';
+      var html = '<h3 style="margin-top:14px">' + label + '</h3><table class="btable"><tr><th>부스</th><th>그룹</th><th>방문 조</th><th>인원</th></tr>' +
+        R.booths.map(function (b) {
+          return '<tr class="' + (b.snack ? 'snack' : '') + '"><td>' + b.emoji + ' ' + esc(b.name) + ' <span class="muted small">' + esc(b.room) + '</span></td><td><span class="bgrp">' + b.letter + '</span></td><td>' +
+            (b.groups.length ? b.groups.join('·') + '조' : '-') + '</td><td><b>' + b.people + '명</b></td></tr>';
+        }).join('') + '</table>';
+      html += '<div class="snackline">🍬 간식 코너 선물 주머니: ' + B.snack.map(function (x) {
+        return x.round === focus ? '<b class="now">' + x.round + 'R ' + x.people + '명</b>' : '<span class="muted">' + x.round + 'R ' + x.people + '명</span>';
+      }).join(' / ') + '</div>';
+      return html;
     }
 
     function renderReveal(D) {
@@ -787,7 +820,7 @@ var ZG = (function () {
 
       html += '<h3 style="margin-top:14px">자동 계산값 (수정 가능)</h3><div class="form2">' +
         field('f-total', '총인원 N', c.total) + field('f-groups', '조수', c.groups) +
-        field('f-win', '승리기준 (좀비 수)', c.winTarget) + '</div>' +
+        field('f-win', '승리기준 (좀비 수)', c.winTarget) + field('f-vac', '백신 준비 수량', c.vaccines) + '</div>' +
         '<label>교환 규칙</label><input id="f-rule" type="text" value="' + esc(c.exchangeRule) + '">' +
         '<div class="spacer"></div><button class="btn-block btn-gold" id="close-confirm">확정하고 출석 마감</button>';
       box.innerHTML = html;
@@ -831,7 +864,7 @@ var ZG = (function () {
       var payload = {
         zombieIds: A.zombieIds,
         total: $('#f-total').value, groups: $('#f-groups').value,
-        winTarget: $('#f-win').value, exchangeRule: $('#f-rule').value
+        winTarget: $('#f-win').value, vaccines: $('#f-vac').value, exchangeRule: $('#f-rule').value
       };
       act($('#close-confirm'), function () { return call('adminConfirmClose', payload); }, '출석을 마감했어요.').then(function (r) { if (r) A.preview = null; });
     }

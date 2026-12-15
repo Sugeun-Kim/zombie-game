@@ -220,7 +220,8 @@
     .checkin .count .s-big { font-size: 22vh; }
     /* 출석 마감 후에도 지각자용 작은 QR (오른쪽 아래) */
     .corner-qr { position: fixed; right: 2.5vh; bottom: 2.5vh; z-index: 5; text-align: center; }
-    .corner-qr .box { background: #fff; padding: 1vh; border-radius: 1.6vh; box-shadow: 0 1vh 3vh rgba(0,0,0,.45); }
+    /* 흰 상자는 QR 크기에 딱 맞추고 가운데 정렬 (아래 안내 문구가 더 넓어도 늘어나지 않게) */
+    .corner-qr .box { width: fit-content; margin: 0 auto; background: #fff; padding: 1vh; border-radius: 1.6vh; box-shadow: 0 1vh 3vh rgba(0,0,0,.45); line-height: 0; }
     .corner-qr svg { display: block; width: 17vh; height: 17vh; }
     .corner-qr small { display: block; margin-top: .8vh; font-size: 1.7vh; font-weight: 700; color: var(--muted); }
     .win { font-size: 8vh; font-weight: 900; margin-top: 5vh; animation: pop .8s both; }
@@ -362,6 +363,17 @@ var ZG = (function () {
       }).join('') + (target ? '<div class="target" style="bottom:' + (target / max * 100) + '%"><b>승리기준 ' + target + '</b></div>' : '') + '</div>';
     }
 
+    /** 이번 라운드 부스 배치 (부스 · 방 · 조) */
+    function boothTable(b) {
+      if (!b) return '';
+      return '<div class="s-row" style="gap:3vw">' + b.booths.map(function (x) {
+        return '<div style="background:#0b140f;border:2px solid var(--line);border-radius:2vh;padding:2vh 3vw;min-width:22vw">' +
+          '<div style="font-size:6vh">' + x.emoji + '</div><div style="font-size:3.6vh;font-weight:900">' + esc(x.name) + '</div>' +
+          '<div style="font-size:2.4vh;color:var(--gold);font-weight:800">' + esc(x.room) + '</div>' +
+          '<div style="font-size:3.4vh;font-weight:800;margin-top:1vh">' + (x.groups.length ? x.groups.join(' · ') + '조' : '-') + '</div></div>';
+      }).join('') + '</div>';
+    }
+
     function render(d) {
       var st = d.state, html;
       if (d.reveal) {
@@ -378,7 +390,7 @@ var ZG = (function () {
           html = '<div class="s-sub">' + st.round + '라운드 현재 좀비 수</div><div class="s-big">' + h.zombies + '</div><div class="s-mid">좀비 ' + h.zombies + ' / 기준 ' + d.winTarget + '</div>' +
             (d.history.length > 1 ? bars(d.history, d.winTarget) : '');
         } else {
-          html = '<div class="s-sub">현재</div><div class="s-big" style="color:var(--gold)">' + st.round + 'R</div><div class="s-mid">라운드 진행 중</div>';
+          html = '<div class="s-sub">현재</div><div class="s-big" style="color:var(--gold)">' + st.round + 'R</div><div class="s-mid">라운드 진행 중</div>' + boothTable(d.booths);
         }
       } else if (st.state === '출석중') {
         var qr = qrSvg();
