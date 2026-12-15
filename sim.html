@@ -239,7 +239,7 @@
           <a class="btn btn-ghost" href="screen.html" target="_blank">발표 화면 열기</a>
         </div>
         <p class="small muted" style="margin-top:10px">
-          ① 관리자 화면에서 <b>전체 초기화</b> 후 사전명단을 리허설용 40명으로 채워 두세요 (41명 이상은 현장 등록으로 들어와요, 최대 80명) · ② [시작] → 가상 참가자가 0~20초에 걸쳐 출석해요 ·
+          ① 관리자 화면에서 <b>전체 초기화</b> 후 시작하세요. 가상 참가자는 <b>지금 사전명단 시트의 이름</b>으로 출석해요 (최초좀비·예비 인원 먼저, <span id="roster-n">-</span>명). 명단보다 많이 넣으면 나머지는 현장 등록으로 들어와요 (최대 80명) · ② [시작] → 가상 참가자가 0~20초에 걸쳐 출석해요 ·
           ③ 관리자 화면에서 마감 → 조 편성 → 카드 → 라운드를 진행하면 자동으로 반응해요 · 내 휴대폰은 남는 이름이나 "명단에 없어요"로 함께 들어오면 돼요.
         </p>
         <div class="stats">
@@ -362,13 +362,7 @@ var ZG = (function () {
   <script>
   (function () {
     var $ = ZG.$, esc = ZG.esc;
-    // Main.gs SAMPLE_NAMES 와 같은 목록 (리허설용 사전명단 40명)
-    var NAMES = ['김민준', '이서연', '박도윤', '최하은', '정시우', '강지유', '조하준', '윤서아', '장은우', '임지아',
-      '한예준', '오수아', '서지호', '신하린', '권유준', '황채원', '안주원', '송다은', '류건우', '홍소율',
-      '문지후', '배수빈', '백현우', '남예린', '노승민', '하윤재', '곽나연', '성민서', '차도현', '주하람',
-      '우지안', '구서윤', '민재원', '진하율', '엄태오', '유가은', '표시온', '석지민', '변주아', '탁선우'];
-
-    var S = { running: false, bots: [], spare: [], stats: { req: 0, retry: 0, fail: 0, lat: [], times: [] }, st: null };
+    var S = { token: null, roster: [], running: false, bots: [], spare: [], stats: { req: 0, retry: 0, fail: 0, lat: [], times: [] }, st: null };
 
     /* ---------- 서버 호출 (실제 참가자 화면과 같은 재시도 규칙 + 통계) ---------- */
     function raw(fn, args) {
@@ -407,8 +401,10 @@ var ZG = (function () {
     }
 
     /* ---------- 가상 참가자 ---------- */
-    function Bot(name) {
-      this.name = name;
+    /** entry: {name, key} — key 가 있으면 사전명단의 그 사람으로 출석 (동명이인도 구분) */
+    function Bot(entry) {
+      this.name = entry.name;
+      this.key = entry.key;
       this.pid = null;
       this.version = null;
       this.info = null;
@@ -444,21 +440,22 @@ var ZG = (function () {
       if (!S.running) return;
       self.status = '출석 중…';
       self.draw();
-      call('findCandidates', self.name)
+      (self.key != null ? call('checkInFromList', self.key) : call('findCandidates', self.name)
         .then(function (list) {
           if (!list.length) {
             // 사전명단에 없으면 현장 등록 (자동 승인)
             return call('checkInWalkIn', self.name, String(7000 + Math.floor(Math.random() * 2999)));
           }
           return call('checkInFromList', list[0].key);
-        })
+        }))
         .then(function (r) {
           if (r.existing) {
             // 이미 출석한 사람(예: 내 휴대폰)은 건드리지 않고 남는 이름으로 바꿈
             log(self.name + ' 은(는) 이미 출석해 있어서 다른 이름으로 바꿔요');
             var next = S.spare.shift();
             if (!next) { self.status = '남는 이름 없음'; self.draw(); return; }
-            self.name = next;
+            self.name = next.name;
+            self.key = next.key;
             return self.checkIn();
           }
           self.pid = r.id;
@@ -548,34 +545,56 @@ var ZG = (function () {
 
     $('#login').onclick = function () {
       ZG.busy($('#login'), function () {
-        return ZG.call('adminLogin', $('#pw').value).then(function () {
-          $('#v-login').classList.add('hidden');
-          $('#v-sim').classList.remove('hidden');
-          ZG.call('pollState').then(function (st) { S.st = st; });
+        return ZG.call('adminLogin', $('#pw').value).then(function (r) {
+          S.token = r.token;
+          return loadRoster().then(function () {
+            $('#cnt').value = Math.max(1, Math.min(80, S.roster.length || 35));
+            $('#v-login').classList.add('hidden');
+            $('#v-sim').classList.remove('hidden');
+            ZG.call('pollState').then(function (st) { S.st = st; });
+          });
         });
       });
     };
     $('#pw').addEventListener('keydown', function (e) { if (e.key === 'Enter') $('#login').click(); });
 
+    /** 사전명단 시트 (서버가 최초좀비 → 예비 → 나머지 순으로 줌) */
+    function loadRoster() {
+      return ZG.call('adminRoster', S.token).then(function (list) {
+        S.roster = list;
+        $('#roster-n').textContent = list.length;
+        return list;
+      });
+    }
+
     $('#start').onclick = function () {
       var n = Math.max(1, Math.min(80, Number($('#cnt').value) || 35));
-      if (!confirm('가상 참가자 ' + n + '명을 실제 서버에 출석시킬까요?\n(테스트가 끝나면 관리자 화면에서 전체 초기화하세요)')) return;
+      ZG.busy($('#start'), function () {
+        return loadRoster().then(function (roster) {
+          if (!confirm('사전명단 ' + roster.length + '명 기준으로 가상 참가자 ' + n + '명을 실제 서버에 출석시킬까요?' +
+            (n > roster.length ? '\n(명단보다 많은 ' + (n - roster.length) + '명은 현장 등록)' : '') +
+            '\n(테스트가 끝나면 관리자 화면에서 전체 초기화하세요)')) return;
+          begin(n, roster);
+        });
+      });
+    };
+
+    function begin(n, roster) {
       S.running = true;
       S.bots = [];
       $('#grid').innerHTML = '';
-      var pool = NAMES.slice();
-      // 최초 좀비가 포함되도록 앞 7명(좀비 5 + 예비 2)은 우선, 나머지는 섞음
-      var head = pool.slice(0, 7), tail = pool.slice(7).sort(function () { return Math.random() - 0.5; });
-      pool = head.concat(tail);
-      // 40명을 넘으면 41번째부터는 명단에 없는 사람(현장 등록)으로 들어옴
+      // 최초 좀비·예비 인원이 빠지지 않도록 명단 앞쪽(서버 정렬)은 그대로 두고, 나머지만 섞음
+      var head = roster.filter(function (x) { return x.first; }), tail = roster.filter(function (x) { return !x.first; }).sort(function () { return Math.random() - 0.5; });
+      var pool = head.concat(tail).map(function (x) { return { name: x.name, key: x.key }; });
+      // 명단보다 많으면 나머지는 명단에 없는 사람(현장 등록)
       var tag = String(Date.now()).slice(-3);
-      for (var k = 1; pool.length < n + 20; k++) pool.push('현장' + tag + '-' + k);
-      S.spare = pool.slice(n);
-      pool.slice(0, n).forEach(function (name) { var b = new Bot(name); S.bots.push(b); b.start(); });
+      for (var k = 1; pool.length < n + 20; k++) pool.push({ name: '현장' + tag + '-' + k, key: null });
+      S.spare = pool.slice(n); // 이미 출석한 이름이면 남는 명단 이름 → 현장 등록 이름 순으로 대신 씀
+      pool.slice(0, n).forEach(function (entry) { var b = new Bot(entry); S.bots.push(b); b.start(); });
       $('#start').disabled = true;
       $('#stop').disabled = false;
-      log('가상 참가자 ' + n + '명 시작 (0~20초에 걸쳐 출석)');
-    };
+      log('가상 참가자 ' + n + '명 시작 (사전명단 ' + Math.min(n, roster.length) + '명' + (n > roster.length ? ' + 현장 ' + (n - roster.length) + '명' : '') + ', 0~20초에 걸쳐 출석)');
+    }
     $('#stop').onclick = function () {
       S.running = false;
       $('#start').disabled = false;
