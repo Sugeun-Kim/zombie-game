@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>🤖 가상 참가자 시뮬레이터</title>
   <meta name="robots" content="noindex">
-  <script src="js/fb.js?v=a366824788"></script>
+  <script src="js/fb.js?v=a08eec0626"></script>
   <meta charset="utf-8">
   <style>
   :root {
@@ -182,7 +182,7 @@
     <div id="v-sim" class="hidden">
       <div class="panel">
         <div class="bar">
-          <div><label>가상 참가자 수</label><input id="cnt" type="number" min="1" max="80" value="35"></div>
+          <div><label>가상 참가자 수</label><input id="cnt" type="number" min="1" max="120" value="100"></div>
           <div><label>입력 응답 최소(초)</label><input id="dmin" type="number" min="0" value="2"></div>
           <div><label>입력 응답 최대(초)</label><input id="dmax" type="number" min="1" value="25"></div>
           <div><label>무응답 비율(%)</label><input id="silent" type="number" min="0" max="100" value="8"></div>
@@ -192,7 +192,7 @@
           <a class="btn btn-ghost" href="screen.html" target="_blank">발표 화면 열기</a>
         </div>
         <p class="small muted" style="margin-top:10px">
-          ① 관리자 화면에서 <b>전체 초기화</b> 후 시작하세요. 가상 참가자는 <b>관리자 화면에 저장된 사전명단의 이름</b>으로 출석해요 (최초좀비·예비 인원 먼저, <span id="roster-n">-</span>명). 명단보다 많이 넣으면 나머지는 현장 등록으로 들어와요 (최대 80명) · ② [시작] → 가상 참가자가 0~20초에 걸쳐 출석해요 ·
+          ① 관리자 화면에서 <b>전체 초기화</b> 후 시작하세요. 가상 참가자는 <b>관리자 화면에 저장된 사전명단의 이름</b>으로 출석해요 (최초좀비·예비 인원 먼저, <span id="roster-n">-</span>명). 명단보다 많이 넣으면 나머지는 현장 등록으로 들어와요 (최대 120명) · ② [시작] → 가상 참가자가 0~20초에 걸쳐 출석해요 ·
           ③ 관리자 화면에서 마감 → 조 편성 → 카드 → 라운드를 진행하면 자동으로 반응해요 · 내 휴대폰은 남는 이름이나 "명단에 없어요"로 함께 들어오면 돼요.
         </p>
         <div class="stats">
@@ -510,7 +510,7 @@ var ZG = (function () {
         return ZG.call('adminLogin', $('#pw').value).then(function (r) {
           S.token = r.token;
           return loadRoster().then(function () {
-            $('#cnt').value = Math.max(1, Math.min(80, S.roster.length || 35));
+            $('#cnt').value = Math.max(1, Math.min(120, S.roster.length || 35));
             $('#v-login').classList.add('hidden');
             $('#v-sim').classList.remove('hidden');
             ZG.call('pollState').then(function (st) { S.st = st; });
@@ -530,7 +530,7 @@ var ZG = (function () {
     }
 
     $('#start').onclick = function () {
-      var n = Math.max(1, Math.min(80, Number($('#cnt').value) || 35));
+      var n = Math.max(1, Math.min(120, Number($('#cnt').value) || 35));
       ZG.busy($('#start'), function () {
         return loadRoster().then(function (roster) {
           if (!confirm('사전명단 ' + roster.length + '명 기준으로 가상 참가자 ' + n + '명을 실제 서버에 출석시킬까요?' +

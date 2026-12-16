@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>🎄 파티 게임 관리자</title>
   <meta name="robots" content="noindex">
-  <script src="js/fb.js?v=a366824788"></script>
+  <script src="js/fb.js?v=a08eec0626"></script>
   
   <meta charset="utf-8">
   <style>
@@ -302,7 +302,7 @@
           <div class="row" style="margin-top:8px">
             <button id="roster-save" class="btn-sm">저장</button>
             <button id="roster-load" class="btn-sm btn-ghost">저장된 명단 불러오기</button>
-            <button id="roster-sample" class="btn-sm btn-ghost">리허설용 40명</button>
+            <button id="roster-sample" class="btn-sm btn-ghost">리허설용 100명</button>
           </div>
           <div id="roster-result" class="small"></div>
         </div>
@@ -893,7 +893,7 @@ var ZG = (function () {
     };
     $('#roster-load').onclick = function () { ZG.busy($('#roster-load'), loadRosterText); };
     $('#roster-sample').onclick = function () {
-      if (!confirm('리허설용 가짜 명단 40명을 넣을까요? (명단이 비어 있을 때만)')) return;
+      if (!confirm('리허설용 가짜 명단 100명을 넣을까요? (명단이 비어 있을 때만)')) return;
       act($('#roster-sample'), function () { return call('adminFillSampleRoster'); }).then(rosterResult);
     };
 
