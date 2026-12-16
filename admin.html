@@ -184,6 +184,14 @@
     .btable tr.snack td { background: rgba(241, 196, 90, 0.12); }
     .snackline { margin-top: 10px; font-size: 15px; }
     .snackline b.now { font-size: 22px; color: var(--gold); }
+    .roster-drop { position: relative; border-radius: 10px; }
+    .roster-drop-hint { display: none; position: absolute; inset: 0; z-index: 2; align-items: center; justify-content: center; text-align: center; padding: 10px;
+      border: 2px dashed var(--gold); border-radius: 10px; background: rgba(11, 20, 15, .92); color: var(--gold); font-weight: 800; pointer-events: none; }
+    .roster-drop.over .roster-drop-hint { display: flex; }
+    .roster-pv { max-height: 220px; overflow: auto; margin-top: 6px; border: 1px solid var(--line); border-radius: 8px; }
+    .roster-pv table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    .roster-pv th, .roster-pv td { padding: 4px 8px; border-bottom: 1px solid var(--line); text-align: left; white-space: nowrap; }
+    .roster-pv th { position: sticky; top: 0; background: #0b140f; }
     textarea.roster { tab-size: 12; font-family: ui-monospace, Consolas, monospace; font-size: 13px; min-height: 150px; resize: vertical; white-space: pre; }
     .topbar { position: sticky; top: 0; z-index: 5; background: rgba(12, 22, 17, 0.92); backdrop-filter: blur(6px); padding: 10px 0; margin-bottom: 8px; border-bottom: 1px solid var(--line); }
   </style>
@@ -297,8 +305,18 @@
         <!-- 사전명단 (예전 구글 시트 탭) -->
         <div class="panel" id="p-roster">
           <h2>사전명단 <span class="muted small" id="roster-count"></span></h2>
-          <p class="small muted" style="margin:0 0 6px">엑셀·구글 시트에서 <b>이름 | 전화뒷자리 | 최초좀비 후보(Y) | 후보순번</b> 4열을 복사해 붙여 넣고 [저장]을 누르세요. 최초좀비 후보는 10~15명을 Y로 표시하고 순번(1, 2, 3…)을 적으면 마감 때 출석 인원에 맞춰 앞 순번부터 뽑아요. 첫 줄이 제목이면 건너뛰어요. 전화번호는 동명이인·최초좀비만 넣어도 돼요(전체 번호를 넣어도 뒷자리 4자리만 써요).</p>
+          <p class="small muted" style="margin:0 0 6px"><b>엑셀 파일로 고치기</b>: [엑셀로 내보내기] → 엑셀에서 고치고 저장 → 파일을 이 칸에 끌어다 놓거나 [엑셀 파일 선택] → 미리보기 확인 후 [저장]. 저장하면 명단 전체가 파일 내용으로 바뀌어요.</p>
+          <p class="small muted" style="margin:0 0 6px">또는 엑셀·구글 시트에서 <b>이름 | 전화뒷자리 | 최초좀비 후보(Y) | 후보순번</b> 4열을 복사해 붙여 넣고 [저장]을 누르세요. 최초좀비 후보는 10~15명을 Y로 표시하고 순번(1, 2, 3…)을 적으면 마감 때 출석 인원에 맞춰 앞 순번부터 뽑아요. 첫 줄이 제목이면 건너뛰어요. 전화번호는 동명이인·최초좀비만 넣어도 돼요(전체 번호를 넣어도 뒷자리 4자리만 써요).</p>
+          <div id="roster-drop" class="roster-drop">
+          <div class="roster-drop-hint">📄 여기에 엑셀 파일(.xlsx)을 놓으세요</div>
           <textarea id="roster-text" class="roster" spellcheck="false" placeholder="이름&#9;전화뒷자리&#9;최초좀비&#9;예비순번&#10;김민준&#9;1234&#9;Y&#9;&#10;이서연&#9;&#9;&#9;1"></textarea>
+          </div>
+          <div class="row" style="margin-top:8px">
+            <button id="roster-xlsx-out" class="btn-sm btn-ghost">📥 엑셀로 내보내기</button>
+            <button id="roster-xlsx-in" class="btn-sm btn-ghost">📂 엑셀 파일 선택</button>
+            <input id="roster-file" type="file" accept=".xlsx,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv" class="hidden">
+          </div>
+          <div id="roster-preview" class="small"></div>
           <div class="row" style="margin-top:8px">
             <button id="roster-save" class="btn-sm">저장</button>
             <button id="roster-load" class="btn-sm btn-ghost">저장된 명단 불러오기</button>
@@ -881,6 +899,7 @@ var ZG = (function () {
     }
     function rosterResult(r) {
       if (!r) return;
+      $('#roster-preview').innerHTML = '';
       $('#roster-result').innerHTML = '<div class="ok">저장했어요: ' + r.count + '명 (최초좀비 후보 ' + r.zombies + '명)</div>' +
         r.warnings.map(function (w) { return '<div class="warn">⚠️ ' + esc(w) + '</div>'; }).join('');
       return loadRosterText();
@@ -890,7 +909,99 @@ var ZG = (function () {
       if (!t.trim()) return ZG.toast('명단을 붙여 넣어 주세요.');
       act($('#roster-save'), function () { return call('adminSaveRoster', t); }).then(rosterResult);
     };
-    $('#roster-load').onclick = function () { ZG.busy($('#roster-load'), loadRosterText); };
+    $('#roster-load').onclick = function () { ZG.busy($('#roster-load'), function () { $('#roster-preview').innerHTML = ''; return loadRosterText(); }); };
+
+    /* 엑셀(.xlsx) 내보내기 · 불러오기 — 라이브러리(SheetJS)는 처음 쓸 때만 받음 */
+    var xlsxReady = null;
+    function loadXlsx() {
+      if (window.XLSX) return Promise.resolve(window.XLSX);
+      if (!xlsxReady) {
+        xlsxReady = new Promise(function (ok, fail) {
+          var sc = document.createElement('script');
+          sc.src = 'js/xlsx.js?v=0cb353f830';
+          sc.onload = function () { window.XLSX ? ok(window.XLSX) : fail(new Error('엑셀 기능을 불러오지 못했어요.')); };
+          sc.onerror = function () { xlsxReady = null; fail(new Error('엑셀 기능을 불러오지 못했어요. 인터넷 연결을 확인해 주세요.')); };
+          document.head.appendChild(sc);
+        });
+      }
+      return xlsxReady;
+    }
+    var ROSTER_HEAD = ['이름', '전화뒷자리', '최초좀비 후보(Y)', '후보순번'];
+    function rosterStamp() {
+      var d = new Date(), p = function (n) { return (n < 10 ? '0' : '') + n; };
+      return d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + '_' + p(d.getHours()) + p(d.getMinutes());
+    }
+    $('#roster-xlsx-out').onclick = function () {
+      ZG.busy($('#roster-xlsx-out'), function () {
+        return Promise.all([loadXlsx(), call('adminGetRosterText')]).then(function (res) {
+          var X = res[0];
+          var rows = res[1].split('\n').slice(1).filter(function (l) { return l.trim(); }).map(function (l) { return l.split('\t'); });
+          var ws = X.utils.aoa_to_sheet([ROSTER_HEAD]);
+          rows.forEach(function (c, i) {
+            var r = i + 1;
+            ws[X.utils.encode_cell({ r: r, c: 0 })] = { t: 's', v: c[0] || '' };
+            // 전화뒷자리는 글자로 (엑셀이 앞자리 0을 지우지 않게)
+            ws[X.utils.encode_cell({ r: r, c: 1 })] = { t: 's', v: c[1] || '', z: '@' };
+            ws[X.utils.encode_cell({ r: r, c: 2 })] = { t: 's', v: c[2] || '' };
+            if (c[3] !== '' && c[3] != null) ws[X.utils.encode_cell({ r: r, c: 3 })] = { t: 'n', v: Number(c[3]) };
+          });
+          // 새로 적을 칸도 전화뒷자리 열은 글자 형식
+          for (var r = rows.length + 1; r <= Math.max(rows.length + 100, 300); r++) ws[X.utils.encode_cell({ r: r, c: 1 })] = { t: 'z', z: '@' };
+          ws['!ref'] = X.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: Math.max(rows.length, 1), c: 3 } });
+          ws['!cols'] = [{ wch: 14 }, { wch: 12 }, { wch: 16 }, { wch: 10 }];
+          var wb = X.utils.book_new();
+          X.utils.book_append_sheet(wb, ws, '사전명단');
+          X.writeFile(wb, '사전명단_' + rosterStamp() + '.xlsx');
+          ZG.toast(rows.length ? '명단 ' + rows.length + '명을 엑셀로 내보냈어요.' : '빈 명단 양식을 내보냈어요.');
+        });
+      });
+    };
+
+    function cellText(v) { return String(v == null ? '' : v).replace(/[\t\r\n]+/g, ' ').trim(); }
+    function readRosterFile(file) {
+      if (!file) return;
+      if (!/\.(xlsx|csv)$/i.test(file.name)) return ZG.toast('엑셀 파일(.xlsx)만 넣을 수 있어요.');
+      var pv = $('#roster-preview');
+      pv.innerHTML = '<div class="muted">파일을 읽는 중…</div>';
+      Promise.all([loadXlsx(), file.arrayBuffer()]).then(function (res) {
+        var X = res[0];
+        var wb = X.read(res[1], { type: 'array' });
+        var ws = wb.Sheets['사전명단'] || wb.Sheets[wb.SheetNames[0]];
+        var aoa = X.utils.sheet_to_json(ws, { header: 1, raw: false, defval: '', blankrows: false });
+        var rows = aoa.map(function (c) { return [0, 1, 2, 3].map(function (i) { return cellText(c[i]); }); })
+          .filter(function (c) { return c[0]; });
+        if (rows.length && /이름|name/i.test(rows[0][0])) rows.shift();
+        if (!rows.length) { pv.innerHTML = '<div class="warn">⚠️ 파일에 명단이 없어요. 첫 번째 시트의 A열부터 이름 | 전화뒷자리 | 최초좀비 후보(Y) | 후보순번 순서인지 확인해 주세요.</div>'; return; }
+        $('#roster-text').value = [ROSTER_HEAD.join('\t')].concat(rows.map(function (c) { return c.join('\t'); })).join('\n');
+        var isY = function (z) { return /^(Y|O|1|TRUE|최초좀비)$/i.test(z); };
+        var zc = rows.filter(function (c) { return isY(c[2]); }).length;
+        var rc = rows.filter(function (c) { return c[3]; }).length;
+        pv.innerHTML = '<div class="warn">📄 <b>' + esc(file.name) + '</b>에서 ' + rows.length + '명을 읽었어요 (최초좀비 후보 ' + zc + '명 · 순번 ' + rc + '명). ' +
+          '<b>아직 저장 전이에요.</b> 아래 표를 확인하고 [저장]을 누르면 명단 전체가 이 내용으로 바뀌어요.</div>' +
+          '<div class="roster-pv"><table><tr><th>#</th>' + ROSTER_HEAD.map(function (h) { return '<th>' + esc(h) + '</th>'; }).join('') + '</tr>' +
+          rows.map(function (c, i) { return '<tr><td class="muted">' + (i + 1) + '</td>' + c.map(function (v) { return '<td>' + esc(v) + '</td>'; }).join('') + '</tr>'; }).join('') +
+          '</table></div>';
+      }).catch(function (e) {
+        pv.innerHTML = '<div class="warn">⚠️ 파일을 읽지 못했어요: ' + esc((e && e.message) || e) + '</div>';
+      });
+    }
+    $('#roster-xlsx-in').onclick = function () { $('#roster-file').click(); };
+    $('#roster-file').onchange = function () { readRosterFile(this.files[0]); this.value = ''; };
+    (function () {
+      var box = $('#roster-drop'), depth = 0;
+      var hasFile = function (e) { return e.dataTransfer && Array.prototype.indexOf.call(e.dataTransfer.types || [], 'Files') >= 0; };
+      box.addEventListener('dragenter', function (e) { if (!hasFile(e)) return; e.preventDefault(); depth++; box.classList.add('over'); });
+      box.addEventListener('dragover', function (e) { if (!hasFile(e)) return; e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; });
+      box.addEventListener('dragleave', function () { if (--depth <= 0) { depth = 0; box.classList.remove('over'); } });
+      box.addEventListener('drop', function (e) {
+        if (!hasFile(e)) return;
+        e.preventDefault(); depth = 0; box.classList.remove('over');
+        readRosterFile(e.dataTransfer.files[0]);
+      });
+      // 칸 밖에 잘못 놓아도 브라우저가 파일을 열어 버리지 않게
+      window.addEventListener('dragover', function (e) { if (hasFile(e)) e.preventDefault(); });
+      window.addEventListener('drop', function (e) { if (hasFile(e)) e.preventDefault(); });
+    })();
     $('#roster-sample').onclick = function () {
       if (!confirm('리허설용 가짜 명단 100명(최초좀비 후보 15명)을 넣을까요? (명단이 비어 있을 때만)')) return;
       act($('#roster-sample'), function () { return call('adminFillSampleRoster'); }).then(rosterResult);
