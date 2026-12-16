@@ -5,54 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>🎄 파티 게임 관리자</title>
   <meta name="robots" content="noindex">
-  <script>
-/* google.script.run → fetch POST (구글 쿠키 미전송) — tools/build-web.js 가 넣음 */
-(function () {
-  var API_URL = "https://script.google.com/macros/s/AKfycbzVWC-zLsg-zncdKp9icLWsQtHYb3BYBozkoFzPWUDuCi8_638fIhCNd56uXzJCHRya/exec";
-  function make(ok, fail) {
-    return new Proxy({}, {
-      get: function (_, name) {
-        if (name === 'withSuccessHandler') return function (h) { return make(h, fail); };
-        if (name === 'withFailureHandler') return function (h) { return make(ok, h); };
-        return function () {
-          var args = Array.prototype.slice.call(arguments);
-          // 응답 없이 멈춘 요청이 화면 갱신을 영영 막지 않도록 40초 후 끊고 실패 처리 (→ 자동 재시도)
-          var ctl = typeof AbortController === 'function' ? new AbortController() : null;
-          var done = false;
-          var timer = setTimeout(function () {
-            if (done) return;
-            done = true;
-            if (ctl) ctl.abort();
-            if (fail) fail(new Error('서버 응답 시간 초과'));
-          }, 40000);
-          fetch(API_URL, {
-            method: 'POST',
-            body: JSON.stringify({ fn: String(name), args: args }), // text/plain → CORS 사전 요청 없음
-            redirect: 'follow',
-            credentials: 'omit',
-            cache: 'no-store',
-            signal: ctl ? ctl.signal : undefined
-          })
-            .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
-            .then(function (j) {
-              if (done) return;
-              done = true;
-              clearTimeout(timer);
-              if (j && j.__error) { if (fail) fail(new Error(j.__error)); return; }
-              if (ok) ok(j);
-            }, function (e) {
-              if (done) return;
-              done = true;
-              clearTimeout(timer);
-              if (fail) fail(e);
-            });
-        };
-      }
-    });
-  }
-  window.google = { script: { run: make(null, null) } };
-})();
-</script>
+  <script src="js/fb.js?v=a366824788"></script>
   
   <meta charset="utf-8">
   <style>
@@ -231,6 +184,7 @@
     .btable tr.snack td { background: rgba(241, 196, 90, 0.12); }
     .snackline { margin-top: 10px; font-size: 15px; }
     .snackline b.now { font-size: 22px; color: var(--gold); }
+    textarea.roster { tab-size: 12; font-family: ui-monospace, Consolas, monospace; font-size: 13px; min-height: 150px; resize: vertical; white-space: pre; }
     .topbar { position: sticky; top: 0; z-index: 5; background: rgba(12, 22, 17, 0.92); backdrop-filter: blur(6px); padding: 10px 0; margin-bottom: 8px; border-bottom: 1px solid var(--line); }
   </style>
 </head>
@@ -267,7 +221,7 @@
         <!-- 승인 대기 -->
         <div class="panel" id="p-pending">
           <h2>현장·지각 등록 <span class="badge red" id="pending-badge">0</span></h2>
-          <p class="small muted" style="margin:0 0 8px">현장·지각 등록은 자동 승인돼요 (조 편성 이후면 인원이 적은 조에 자동 배정). 잘못 들어온 사람만 삭제하세요.</p>
+          <p class="small muted" style="margin:0 0 8px">현장·지각 등록은 자동 승인돼요 (조 편성 이후면 인원이 적은 조에 자동 배정). 잘못 들어온 사람은 삭제하면 다시 출석할 수 있어요 (사전명단 출석자는 아래 [참가자 전체]에서 삭제).</p>
           <div id="pending-list" class="small muted">대기 중인 사람이 없어요.</div>
           <div id="walkin-list"></div>
           <div class="spacer"></div>
@@ -340,22 +294,37 @@
           <p class="small muted">⚠️ 이 화면에는 최초 좀비가 표시돼요. 참가자에게 보이지 않게 주의하세요.</p>
         </div>
 
-        <!-- 카드 이미지 -->
+        <!-- 사전명단 (예전 구글 시트 탭) -->
+        <div class="panel" id="p-roster">
+          <h2>사전명단 <span class="muted small" id="roster-count"></span></h2>
+          <p class="small muted" style="margin:0 0 6px">엑셀·구글 시트에서 <b>이름 | 전화뒷자리 | 최초좀비(Y) | 예비순번</b> 4열을 복사해 붙여 넣고 [저장]을 누르세요. 첫 줄이 제목이면 건너뛰어요. 전화번호는 동명이인·최초좀비만 넣어도 돼요(전체 번호를 넣어도 뒷자리 4자리만 써요).</p>
+          <textarea id="roster-text" class="roster" spellcheck="false" placeholder="이름&#9;전화뒷자리&#9;최초좀비&#9;예비순번&#10;김민준&#9;1234&#9;Y&#9;&#10;이서연&#9;&#9;&#9;1"></textarea>
+          <div class="row" style="margin-top:8px">
+            <button id="roster-save" class="btn-sm">저장</button>
+            <button id="roster-load" class="btn-sm btn-ghost">저장된 명단 불러오기</button>
+            <button id="roster-sample" class="btn-sm btn-ghost">리허설용 40명</button>
+          </div>
+          <div id="roster-result" class="small"></div>
+        </div>
+
+        <!-- 관리 -->
         <div class="panel">
-          <h2>카드 이미지</h2>
-          <p class="small muted">구글 드라이브 파일 ID 또는 공유 링크를 붙여 넣으세요. 비우면 이모지 카드가 나와요. (세로 3:4, 1MB 이하 권장)</p>
-          <label>뒷면</label><input id="img-back" type="text">
-          <label>인간</label><input id="img-human" type="text">
-          <label>좀비</label><input id="img-zombie" type="text">
+          <h2>기록 · 비밀번호</h2>
+          <p class="small muted" style="margin:0 0 6px">참가자·조·정체·라운드별 입력을 엑셀에서 열 수 있는 파일(CSV)로 받아요.</p>
+          <button id="export" class="btn-ghost btn-sm">📥 엑셀(CSV)로 내보내기</button>
           <div class="spacer"></div>
-          <button id="img-save" class="btn-ghost">저장</button>
-          <div id="img-result" class="small"></div>
+          <label for="new-pw">관리자 비밀번호 바꾸기 (6자 이상)</label>
+          <div class="row">
+            <input id="new-pw" type="password" autocomplete="new-password" style="flex:1;width:auto">
+            <button id="pw-save" class="btn-sm btn-ghost">변경</button>
+          </div>
+          <p class="small muted" style="margin-top:6px">바꾸면 다른 기기의 관리자 화면은 다시 로그인해야 해요.</p>
         </div>
 
         <!-- 초기화 -->
         <div class="panel">
           <h2>전체 초기화</h2>
-          <p class="small muted">참가자·라운드기록을 비우고 설정을 초기값으로 돌려요. 사전명단과 카드 이미지는 유지돼요. 리허설 후 실제 행사 전에 사용하세요.</p>
+          <p class="small muted">참가자·라운드기록을 비우고 설정을 초기값으로 돌려요. 사전명단은 유지돼요. 리허설 후 실제 행사 전에 사용하세요.</p>
           <div class="row">
             <input id="reset-text" type="text" placeholder="초기화 라고 입력" style="flex:1;width:auto">
             <button id="reset" class="btn-red btn-sm">전체 초기화</button>
@@ -475,7 +444,7 @@ var ZG = (function () {
   (function () {
     var $ = ZG.$, esc = ZG.esc;
     var STATES = ['출석중', '마감', '조편성완료', '카드배정완료', '라운드진행', '공개'];
-    var A = { token: ZG.store.sget('zg_admin'), D: null, loading: false, imgFilled: false, preview: null };
+    var A = { token: ZG.store.sget('zg_admin'), D: null, loading: false, rosterFilled: false, preview: null };
 
     function call(fn) {
       var args = Array.prototype.slice.call(arguments, 1);
@@ -513,7 +482,8 @@ var ZG = (function () {
 
     /* ---------- 데이터 ---------- */
     function load() {
-      if (A.loading || !A.token) return Promise.resolve();
+      if (!A.token) return Promise.resolve();
+      if (A.loading) { A.again = true; return Promise.resolve(); }
       A.loading = true;
       return call('adminDashboard')
         .then(function (D) { A.D = D; render(D); })
@@ -521,7 +491,10 @@ var ZG = (function () {
           if (e.code === 'AUTH') return logout();
           ZG.toast(e.message, 'err');
         })
-        .finally(function () { A.loading = false; });
+        .finally(function () {
+          A.loading = false;
+          if (A.again) { A.again = false; load(); }
+        });
     }
     $('#refresh').onclick = function () { ZG.busy($('#refresh'), load); };
     setInterval(function () { if (A.token && !document.hidden) load(); }, 5000);
@@ -630,18 +603,18 @@ var ZG = (function () {
 
       $('#tips').innerHTML = D.tips.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('');
 
-      if (!A.imgFilled) {
-        $('#img-back').value = D.settings.imgBack || '';
-        $('#img-human').value = D.settings.imgHuman || '';
-        $('#img-zombie').value = D.settings.imgZombie || '';
-        A.imgFilled = true;
+      $('#roster-count').textContent = D.roster ? D.roster.count + '명 · 최초좀비 ' + D.roster.zombies + ' · 예비 ' + D.roster.reserves : '';
+      if (!A.rosterFilled) {
+        A.rosterFilled = true;
+        loadRosterText();
       }
 
       $('#plist-count').textContent = D.participants.length + '명';
-      $('#plist').innerHTML = '<tr><th>조</th><th>부스</th><th>이름</th><th>전화</th><th>구분</th><th>승인</th><th>정체</th><th>카드</th><th>출석</th></tr>' +
+      $('#plist').innerHTML = '<tr><th>조</th><th>부스</th><th>이름</th><th>전화</th><th>구분</th><th>승인</th><th>정체</th><th>카드</th><th>출석</th><th></th></tr>' +
         D.participants.map(function (p) {
           return '<tr><td>' + (p.group || '-') + '</td><td>' + (p.booth || '-') + '</td><td class="' + (p.role === '최초좀비' ? 'z' : '') + '">' + esc(p.name) + '</td><td>' + esc(p.phone) + '</td><td>' + esc(p.type) +
-            '</td><td>' + (p.approved ? 'Y' : '<span class="badge red">대기</span>') + '</td><td>' + esc(p.role || '-') + '</td><td>' + (p.cardSeen ? '✔' : '') + '</td><td>' + ZG.time(p.time) + '</td></tr>';
+            '</td><td>' + (p.approved ? 'Y' : '<span class="badge red">대기</span>') + '</td><td>' + esc(p.role || '-') + '</td><td>' + (p.cardSeen ? '✔' : '') + '</td><td>' + ZG.time(p.time) + '</td>' +
+            '<td><button class="btn-sm btn-ghost" data-pdel="' + p.id + '">삭제</button></td></tr>';
         }).join('');
     }
 
@@ -719,20 +692,33 @@ var ZG = (function () {
     }
 
     /* ---------- 승인/삭제/추가 ---------- */
+    /** 삭제 확인: 상황별 주의 문구 (사전명단 출석자도 삭제 가능 → 다시 출석) */
+    function deletePerson(btn, id) {
+      var p = (A.D && A.D.participants || []).filter(function (x) { return x.id === id; })[0] || { name: '이 사람' };
+      var st = A.D && A.D.state.state;
+      var msg = p.name + '님을 삭제할까요?\n\n삭제하면 그 휴대폰은 출석 화면으로 돌아가고, 같은 이름으로 다시 출석할 수 있어요.';
+      if (st && st !== '출석중') msg += '\n· 출석 마감 이후라 다시 들어오면 지각자로 처리돼요' + (STATES.indexOf(st) >= 3 ? ' (인간 카드).' : '.');
+      if (p.role === '최초좀비') msg += '\n· ⚠️ 최초 좀비예요. 삭제하면 최초 좀비 명단에서 빠져요.';
+      if (STATES.indexOf(st) >= 4) msg += '\n· 이 사람의 라운드 입력 기록도 지워져요.';
+      if (!confirm(msg)) return;
+      act(btn, function () { return call('adminDelete', id); }, function (r) {
+        return r.name + '님을 삭제했어요. 다시 출석하면 돼요.' + (r.records ? ' (라운드 입력 ' + r.records + '건 삭제)' : '');
+      });
+    }
+    $('#plist').addEventListener('click', function (e) {
+      var b = e.target.closest('button');
+      if (b && b.hasAttribute('data-pdel')) deletePerson(b, b.getAttribute('data-pdel'));
+    });
     $('#walkin-list').addEventListener('click', function (e) {
       var b = e.target.closest('button');
       if (!b || !b.hasAttribute('data-del')) return;
-      if (!confirm('잘못 등록된 사람이면 삭제할까요?')) return;
-      act(b, function () { return call('adminDelete', b.getAttribute('data-del')); }, function (r) { return r.name + '님을 삭제했어요.'; });
+      deletePerson(b, b.getAttribute('data-del'));
     });
     $('#pending-list').addEventListener('click', function (e) {
       var b = e.target.closest('button');
       if (!b) return;
       if (b.hasAttribute('data-approve')) approve(b, b.getAttribute('data-approve'), b.hasAttribute('data-force'));
-      if (b.hasAttribute('data-del')) {
-        if (!confirm('삭제할까요?')) return;
-        act(b, function () { return call('adminDelete', b.getAttribute('data-del')); }, function (r) { return r.name + '님을 삭제했어요.'; });
-      }
+      if (b.hasAttribute('data-del')) deletePerson(b, b.getAttribute('data-del'));
     });
 
     function approveMsg(r) {
@@ -887,19 +873,56 @@ var ZG = (function () {
       act($('#reveal'), function () { return call('adminReveal'); }, '정체를 공개했어요!');
     };
 
-    $('#img-save').onclick = function () {
-      act($('#img-save'), function () {
-        return call('adminSetImages', { back: $('#img-back').value, human: $('#img-human').value, zombie: $('#img-zombie').value });
-      }).then(function (r) {
-        if (!r) return;
-        var names = { '이미지_뒷면': '뒷면', '이미지_인간': '인간', '이미지_좀비': '좀비' };
-        $('#img-result').innerHTML = Object.keys(r.check).map(function (k) {
-          var v = r.check[k];
-          return names[k] + ': ' + (v === null ? '<span class="muted">비어 있음 (이모지)</span>' : v ? '✅ 읽기 성공' : '<span style="color:var(--red)">❌ 파일을 읽지 못했어요 (ID·권한 확인)</span>');
-        }).join('<br>');
-        A.imgFilled = false;
+    /* ---------- 사전명단 ---------- */
+    function loadRosterText() {
+      return call('adminGetRosterText').then(function (t) {
+        // 헤더만 있으면(빈 명단) 비워 둠
+        $('#roster-text').value = t.split('\n').length > 1 ? t : '';
+      }).catch(function () {});
+    }
+    function rosterResult(r) {
+      if (!r) return;
+      $('#roster-result').innerHTML = '<div class="ok">저장했어요: ' + r.count + '명 (최초좀비 ' + r.zombies + '명, 예비 ' + r.reserves + '명)</div>' +
+        r.warnings.map(function (w) { return '<div class="warn">⚠️ ' + esc(w) + '</div>'; }).join('');
+      return loadRosterText();
+    }
+    $('#roster-save').onclick = function () {
+      var t = $('#roster-text').value;
+      if (!t.trim()) return ZG.toast('명단을 붙여 넣어 주세요.');
+      act($('#roster-save'), function () { return call('adminSaveRoster', t); }).then(rosterResult);
+    };
+    $('#roster-load').onclick = function () { ZG.busy($('#roster-load'), loadRosterText); };
+    $('#roster-sample').onclick = function () {
+      if (!confirm('리허설용 가짜 명단 40명을 넣을까요? (명단이 비어 있을 때만)')) return;
+      act($('#roster-sample'), function () { return call('adminFillSampleRoster'); }).then(rosterResult);
+    };
+
+    /* ---------- 내보내기 · 비밀번호 ---------- */
+    $('#export').onclick = function () {
+      ZG.busy($('#export'), function () {
+        return call('adminExport').then(function (r) {
+          var a = document.createElement('a');
+          a.href = URL.createObjectURL(new Blob([r.csv], { type: 'text/csv;charset=utf-8' }));
+          a.download = r.name;
+          document.body.appendChild(a);
+          a.click();
+          setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+        });
       });
     };
+    $('#pw-save').onclick = function () {
+      var pw = $('#new-pw').value;
+      if (pw.length < 6) return ZG.toast('6자 이상으로 입력해 주세요.');
+      if (!confirm('관리자 비밀번호를 바꿀까요?')) return;
+      act($('#pw-save'), function () { return call('adminSetPassword', pw); }, '비밀번호를 바꿨어요.').then(function () { $('#new-pw').value = ''; });
+    };
+
+    /* ---------- 실시간: 데이터가 바뀌면 바로 새로고침 ---------- */
+    var pushTimer = null;
+    window.addEventListener('zg-push', function () {
+      clearTimeout(pushTimer);
+      pushTimer = setTimeout(function () { if (A.token) load(); }, 150);
+    });
 
     $('#reset').onclick = function () {
       var t = $('#reset-text').value.trim();
