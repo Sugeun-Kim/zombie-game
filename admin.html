@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>🎄 파티 게임 관리자</title>
   <meta name="robots" content="noindex">
-  <script src="js/fb.js?v=a08eec0626"></script>
+  <script src="js/fb.js?v=cdd2ec4909"></script>
   
   <meta charset="utf-8">
   <style>
@@ -238,7 +238,7 @@
           <h2>출석 현황</h2>
           <div id="roster-warn"></div>
           <div class="stat" id="attend-stat"></div>
-          <h3 style="margin-top:10px">최초 좀비 출석 <span class="badge">관리자 전용</span></h3>
+          <h3 style="margin-top:10px">최초 좀비 후보 출석 <span class="badge">관리자 전용</span></h3><p class="small muted" style="margin:0 0 4px">마감 때 출석 인원에 맞는 수(20~49명 5명 · 50~59명 6명 · 60~69명 7명 · 70~79명 8명 · 80~89명 9명 · 90명 이상 10명)를 앞 순번부터 골라요. 마감 후에는 확정된 최초 좀비만 보여요.</p>
           <div id="iz-list"></div>
           <details><summary id="na-summary">미출석 명단</summary><div id="na-list" class="small"></div></details>
         </div>
@@ -297,7 +297,7 @@
         <!-- 사전명단 (예전 구글 시트 탭) -->
         <div class="panel" id="p-roster">
           <h2>사전명단 <span class="muted small" id="roster-count"></span></h2>
-          <p class="small muted" style="margin:0 0 6px">엑셀·구글 시트에서 <b>이름 | 전화뒷자리 | 최초좀비(Y) | 예비순번</b> 4열을 복사해 붙여 넣고 [저장]을 누르세요. 첫 줄이 제목이면 건너뛰어요. 전화번호는 동명이인·최초좀비만 넣어도 돼요(전체 번호를 넣어도 뒷자리 4자리만 써요).</p>
+          <p class="small muted" style="margin:0 0 6px">엑셀·구글 시트에서 <b>이름 | 전화뒷자리 | 최초좀비 후보(Y) | 후보순번</b> 4열을 복사해 붙여 넣고 [저장]을 누르세요. 최초좀비 후보는 10~15명을 Y로 표시하고 순번(1, 2, 3…)을 적으면 마감 때 출석 인원에 맞춰 앞 순번부터 뽑아요. 첫 줄이 제목이면 건너뛰어요. 전화번호는 동명이인·최초좀비만 넣어도 돼요(전체 번호를 넣어도 뒷자리 4자리만 써요).</p>
           <textarea id="roster-text" class="roster" spellcheck="false" placeholder="이름&#9;전화뒷자리&#9;최초좀비&#9;예비순번&#10;김민준&#9;1234&#9;Y&#9;&#10;이서연&#9;&#9;&#9;1"></textarea>
           <div class="row" style="margin-top:8px">
             <button id="roster-save" class="btn-sm">저장</button>
@@ -554,10 +554,10 @@ var ZG = (function () {
         '<div><b>' + D.counts.late + '</b><small>지각</small></div>';
       $('#iz-list').innerHTML = D.initialZombies.length
         ? D.initialZombies.map(function (z) {
-            return '<span class="chip">' + (z.attended ? '✅' : z.pending ? '⏳' : '❌') + ' <span class="z">' + esc(z.name) + '</span>' +
+            return '<span class="chip">' + (z.order ? z.order + '. ' : '') + (z.attended ? '✅' : z.pending ? '⏳' : '❌') + ' <span class="z">' + esc(z.name) + '</span>' +
               (z.group ? ' · ' + z.group + '조' : '') + '</span>';
           }).join('')
-        : '<span class="muted small">사전명단에 최초좀비(Y)가 없어요.</span>';
+        : '<span class="muted small">사전명단에 최초좀비 후보(Y)가 없어요.</span>';
       $('#roster-warn').innerHTML = (D.rosterWarnings || []).map(function (w) { return '<div class="warn">⚠️ ' + esc(w) + '</div>'; }).join('');
       $('#na-summary').textContent = '미출석 명단 (' + D.notAttended.length + '명)';
       $('#na-list').innerHTML = D.notAttended.map(function (x) { return '<span class="chip">' + esc(x.name) + ' <span class="muted">' + esc(x.phone) + '</span></span>'; }).join('') || '<p class="muted">모두 출석했어요.</p>';
@@ -603,7 +603,7 @@ var ZG = (function () {
 
       $('#tips').innerHTML = D.tips.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('');
 
-      $('#roster-count').textContent = D.roster ? D.roster.count + '명 · 최초좀비 ' + D.roster.zombies + ' · 예비 ' + D.roster.reserves : '';
+      $('#roster-count').textContent = D.roster ? D.roster.count + '명 · 최초좀비 후보 ' + D.roster.zombies : '';
       if (!A.rosterFilled) {
         A.rosterFilled = true;
         loadRosterText();
@@ -770,8 +770,7 @@ var ZG = (function () {
       ZG.busy($('#close-preview'), function () {
         return call('adminPreviewClose').then(function (pv) {
           A.preview = pv;
-          A.zombieIds = pv.zombies.filter(function (z) { return z.attended; }).map(function (z) { return z.id; });
-          A.replaced = {};
+          A.zombieIds = pv.zombies.map(function (z) { return z.id; });
           drawPreview();
         });
       });
@@ -788,16 +787,19 @@ var ZG = (function () {
       var html = '<div class="spacer"></div>';
       pv.warnings.forEach(function (w) { html += '<div class="warn">⚠️ ' + esc(w) + '</div>'; });
 
-      html += '<h3 style="margin-top:10px">최초 좀비 확정 명단 (' + A.zombieIds.length + '/5)</h3>';
+      var need = pv.need;
+      html += '<h3 style="margin-top:10px">최초 좀비 확정 명단 (' + A.zombieIds.length + '/' + need + ')</h3>' +
+        '<p class="small muted" style="margin:0 0 6px">출석 ' + esc(c.total) + '명 → 기준표상 최초 좀비 <b>' + need + '명</b>. 후보 중 출석한 사람을 순서대로 골랐어요.</p>';
       html += A.zombieIds.map(function (id) { return '<span class="chip z">🧟 ' + esc(nameOf(id)) + ' <button class="link" data-rm="' + id + '" style="padding:0 0 0 4px">✕</button></span>'; }).join('');
-      pv.suggestions.forEach(function (s, i) {
-        var done = A.replaced[i];
-        html += '<div class="warn">' + esc(s.absent) + ' 미출석 → ' +
-          (s.candidate
-            ? '예비 ' + s.candidate.rank + '번 <b>' + esc(s.candidate.name) + '</b> ' + (done ? '<span class="badge green">교체됨</span>' : '<button class="btn-sm btn-gold" data-swap="' + i + '">교체</button>')
-            : '출석한 예비 인원이 없어요 (아래에서 직접 선택)') + '</div>';
-      });
-      if (A.zombieIds.length < 5) {
+      if (pv.pool.length) {
+        html += '<details style="margin-top:6px"><summary class="small">후보 순서 (' + pv.pool.length + '명 · 출석 ' + pv.pool.filter(function (z) { return z.attended; }).length + '명)</summary><div class="small">' +
+          pv.pool.map(function (z) {
+            var on = z.id && A.zombieIds.indexOf(z.id) >= 0;
+            return '<span class="chip">' + z.order + '. ' + (z.attended ? '' : '❌ ') + esc(z.name) +
+              (z.attended && !on ? ' <button class="btn-sm btn-gold" data-padd="' + z.id + '" style="padding:2px 8px">추가</button>' : on ? ' 🧟' : '') + '</span>';
+          }).join('') + '</div></details>';
+      }
+      if (A.zombieIds.length < need) {
         html += '<div class="row" style="margin-top:6px"><select id="z-pick" style="flex:1;width:auto;font-size:14px;padding:8px"><option value="">직접 선택해서 추가…</option>' +
           pv.candidates.filter(function (x) { return A.zombieIds.indexOf(x.id) < 0; })
             .map(function (x) { return '<option value="' + x.id + '">' + esc(x.name) + ' (' + esc(x.phone) + ')</option>'; }).join('') +
@@ -825,17 +827,14 @@ var ZG = (function () {
     $('#close-box').addEventListener('click', function (e) {
       var b = e.target.closest('button');
       if (!b || !A.preview) return;
-      if (b.hasAttribute('data-swap')) {
-        var i = Number(b.getAttribute('data-swap')), s = A.preview.suggestions[i];
-        if (A.zombieIds.length >= 5) return ZG.toast('이미 5명이에요. 먼저 한 명을 빼 주세요.');
-        A.zombieIds.push(s.candidate.id);
-        A.replaced[i] = true;
+      if (b.hasAttribute('data-padd')) {
+        if (A.zombieIds.length >= A.preview.need) return ZG.toast('이미 ' + A.preview.need + '명이에요. 먼저 한 명을 빼 주세요.');
+        A.zombieIds.push(b.getAttribute('data-padd'));
         drawPreview();
       }
       if (b.hasAttribute('data-rm')) {
         var id = b.getAttribute('data-rm');
         A.zombieIds = A.zombieIds.filter(function (x) { return x !== id; });
-        A.preview.suggestions.forEach(function (s, j) { if (s.candidate && s.candidate.id === id) A.replaced[j] = false; });
         drawPreview();
       }
     });
@@ -844,7 +843,7 @@ var ZG = (function () {
       var pv = A.preview;
       var msgs = [];
       if (pv.pending.length) msgs.push('승인 대기 ' + pv.pending.length + '명이 있어요. 마감 후 승인하면 지각자처럼 처리돼요.');
-      if (A.zombieIds.length !== 5) msgs.push('최초 좀비가 ' + A.zombieIds.length + '명이에요 (기준 5명).');
+      if (A.zombieIds.length !== pv.need) msgs.push('최초 좀비가 ' + A.zombieIds.length + '명이에요 (기준표 ' + pv.need + '명).');
       if (msgs.length && !confirm(msgs.join('\n') + '\n\n그래도 마감할까요?')) return;
       if (!msgs.length && !confirm('출석을 마감할까요?')) return;
       var payload = {
@@ -882,7 +881,7 @@ var ZG = (function () {
     }
     function rosterResult(r) {
       if (!r) return;
-      $('#roster-result').innerHTML = '<div class="ok">저장했어요: ' + r.count + '명 (최초좀비 ' + r.zombies + '명, 예비 ' + r.reserves + '명)</div>' +
+      $('#roster-result').innerHTML = '<div class="ok">저장했어요: ' + r.count + '명 (최초좀비 후보 ' + r.zombies + '명)</div>' +
         r.warnings.map(function (w) { return '<div class="warn">⚠️ ' + esc(w) + '</div>'; }).join('');
       return loadRosterText();
     }
@@ -893,7 +892,7 @@ var ZG = (function () {
     };
     $('#roster-load').onclick = function () { ZG.busy($('#roster-load'), loadRosterText); };
     $('#roster-sample').onclick = function () {
-      if (!confirm('리허설용 가짜 명단 100명을 넣을까요? (명단이 비어 있을 때만)')) return;
+      if (!confirm('리허설용 가짜 명단 100명(최초좀비 후보 15명)을 넣을까요? (명단이 비어 있을 때만)')) return;
       act($('#roster-sample'), function () { return call('adminFillSampleRoster'); }).then(rosterResult);
     };
 
